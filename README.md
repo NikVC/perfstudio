@@ -15,13 +15,39 @@ results, and let an LLM agent drive the whole pipeline.
 | **LR Recorder** | Playwright-driven browser recorder that produces a HAR + DSL flow |
 | **LR API Builder** | Hand-build / edit a VuGen Action.c without touching VuGen |
 
-## Quick start (developer mode)
+## Prerequisites
+
+- **Python 3.10+** (3.14 tested)
+- **pip** (ships with Python)
+- Windows, macOS, or Linux for the core tools. Some tools need extras — see the table below.
+
+## Setup (run from source)
 
 ```bash
+# 1. Install Python dependencies (locust + playwright)
 pip install -r requirements.txt
+
+# 2. Download the Chromium browser Playwright drives (~150 MB, one time).
+#    This is the same binary the standalone .exe bundles — you do NOT
+#    need to download dist/; this command fetches it on demand.
+python -m playwright install chromium
+
+# 3. Start the server and open the UI
 python server.py
-# open http://127.0.0.1:8000
+# → http://127.0.0.1:8000
 ```
+
+That covers the **core** tools: HAR → Locust pipeline, LoadRunner correlator,
+LR API Builder, and the LR Recorder.
+
+### Optional, tool-specific requirements
+
+| Tool / feature | Extra requirement | Notes |
+| --- | --- | --- |
+| **LR Runner** (executing real LoadRunner scenarios) | Micro Focus **LoadRunner / VuGen** on Windows | Commercial tool. Script *generation & correlation* work without it; only real execution needs it. |
+| **LR Pilot** (agentic, natural-language mode) | **Ollama** desktop + a local model | Install from [ollama.com](https://ollama.com); not a pip package. |
+| **TLS/JA3 impersonation** (targets with Akamai/Cloudflare bot management) | `pip install curl_cffi>=0.7` | Commented in `requirements.txt`; enable per-run via `HAR2LOCUST_IMPERSONATE`. |
+| **Building the standalone `.exe`** | `pip install "pyinstaller>=6.0,<7.0"` | Then `python build_exe.py` — see [`BUILD_EXE.md`](BUILD_EXE.md). |
 
 ## Quick start (standalone executable)
 
