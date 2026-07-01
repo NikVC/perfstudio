@@ -1,0 +1,35 @@
+{
+  "session_id": "1780412782-a8868f0a",
+  "created_at": "2026-06-02T15:06:22Z",
+  "updated_at": "2026-06-02T15:20:13Z",
+  "goal": "Record the script\ngoto https://petstore.octoperf.com/actions/Catalog.action\nclick Sign In\ntype 898990\npress Tab\npress Delete\ntype Testingnew\nclick Login\ngoto https://petstore.octoperf.com/actions/Catalog.action?viewCategory=&categoryId=FISH\nclick FI-SW-01\nclick Add to Cart\nclick Proceed to Checkout\nclick Continue\nclick Confirm\nclick Return to Main Menu",
+  "model": "qwen2.5-coder:7b",
+  "provider": "ollama",
+  "messages": [
+    {
+      "role": "user",
+      "content": "Record the script\ngoto https://petstore.octoperf.com/actions/Catalog.action\nclick Sign In\ntype 898990\npress Tab\npress Delete\ntype Testingnew\nclick Login\ngoto https://petstore.octoperf.com/actions/Catalog.action?viewCategory=&categoryId=FISH\nclick FI-SW-01\nclick Add to Cart\nclick Proceed to Checkout\nclick Continue\nclick Confirm\nclick Return to Main Menu",
+      "ts": "2026-06-02T15:06:22Z"
+    },
+    {
+      "role": "assistant",
+      "content": "[provider error] Ollama did not respond within 300s for model 'qwen2.5-coder:7b'. The first turn after a cold daemon start can take 30\u201390s while the model loads into VRAM. Either click 'Warm up model' in the banner and retry, or open Settings and raise the 'Turn timeout' value (try 360 or 480 on slower hardware).",
+      "ts": "2026-06-02T15:11:22Z"
+    },
+    {
+      "role": "user",
+      "content": "Record the script\ngoto https://petstore.octoperf.com/actions/Catalog.action\nclick Sign In\ntype 898990\npress Tab\npress Delete\ntype Testingnew\nclick Login\ngoto https://petstore.octoperf.com/actions/Catalog.action?viewCategory=&categoryId=FISH\nclick FI-SW-01\nclick Add to Cart\nclick Proceed to Checkout\nclick Continue\nclick Confirm\nclick Return to Main Menu",
+      "ts": "2026-06-02T15:11:53Z"
+    },
+    {
+      "role": "assistant",
+      "content": "[provider error] Ollama did not respond within 500s for model 'qwen2.5-coder:7b'. The first turn after a cold daemon start can take 30\u201390s while the model loads into VRAM. Either click 'Warm up model' in the banner and retry, or open Settings and raise the 'Turn timeout' value (try 360 or 480 on slower hardware).",
+      "ts": "2026-06-02T15:20:13Z"
+    }
+  ],
+  "tool_calls": [],
+  "final_answer": "Provider error: Ollama did not respond within 500s for model 'qwen2.5-coder:7b'. The first turn after a cold daemon start can take 30\u201390s while the model loads into VRAM. Either click 'Warm up model' in the banner and retry, or open Settings and raise the 'Turn timeout' value (try 360 or 480 on slower hardware).",
+  "status": "error",
+  "turns_used": 0,
+  "elapsed_ms": 800012
+}

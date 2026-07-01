@@ -1,0 +1,13 @@
+{
+  "provider": "ollama",
+  "model": "qwen2.5-coder:7b",
+  "host": "http://127.0.0.1:11434",
+  "api_key": "",
+  "api_base": "https://api.openai.com/v1",
+  "cloud_model": "gpt-4o-mini",
+  "max_turns": 8,
+  "turn_timeout_sec": 500,
+  "stall_timeout_sec": 120.0,
+  "require_confirm_for_writes": true,
+  "persona": "performance_expert"
+}

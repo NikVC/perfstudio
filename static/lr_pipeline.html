@@ -1,0 +1,2871 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <title>LoadRunner Pipeline — Performance Automation Hub</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('h2l-theme');
+        if (t !== 'dark' && t !== 'light') t = 'light';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (_) { document.documentElement.setAttribute('data-theme', 'light'); }
+    })();
+  </script>
+
+  <style>
+    /* Match the rest of the hub. Only ONE accent colour — we want the page to
+       read like a checklist, not a Christmas tree. */
+    :root, html[data-theme="light"] {
+      --bg-page:#f4f7fb; --surface:#ffffff; --surface-inset:#f8fafc;
+      --text-1:#0f172a; --text-2:#334155; --text-3:#64748b;
+      --border:#e2e8f0; --border-strong:#cbd5e1;
+      --accent:#1d4ed8; --accent-soft:#dbeafe;
+      --ok:#16a34a; --ok-soft:#dcfce7;
+      --warn:#d97706; --warn-soft:#fef3c7;
+      --err:#dc2626; --err-soft:#fee2e2;
+      --shadow:0 1px 3px rgba(15,23,42,.05), 0 1px 2px rgba(15,23,42,.04);
+    }
+    html[data-theme="dark"] {
+      --bg-page:#0b1220; --surface:#1a2236; --surface-inset:#11192a;
+      --text-1:#e8f0fa; --text-2:#cbd5e1; --text-3:#94a3b8;
+      --border:#293247; --border-strong:#3e4a66;
+      --accent:#60a5fa; --accent-soft:rgba(96,165,250,.18);
+      --ok:#4ade80; --ok-soft:rgba(74,222,128,.16);
+      --warn:#fbbf24; --warn-soft:rgba(251,191,36,.16);
+      --err:#f87171; --err-soft:rgba(248,113,113,.18);
+      --shadow:0 4px 14px rgba(0,0,0,.25);
+    }
+    html[data-theme="light"] { color-scheme: light; }
+    html[data-theme="dark"]  { color-scheme: dark;  }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 14.5px; line-height: 1.55;
+      background: var(--bg-page); color: var(--text-1);
+      min-height: 100vh; padding: 28px 20px 72px;
+    }
+    .wrap { max-width: 820px; margin: 0 auto; }
+
+    /* ── Top bar ────────────────────────────────────────────────── */
+    .topbar {
+      display: flex; align-items: center; gap: 14px;
+      margin-bottom: 24px;
+    }
+    .brand {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: var(--accent); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 700;
+    }
+    .brand-text { line-height: 1.2; }
+    .brand-text .t { font-size: 16px; font-weight: 700; }
+    .brand-text .s { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+    .spacer { flex: 1; }
+    .link {
+      font-size: 13px; font-weight: 500; color: var(--text-2);
+      text-decoration: none; padding: 7px 12px; border-radius: 7px;
+      border: 1px solid var(--border); background: var(--surface);
+      cursor: pointer;
+    }
+    .link:hover { color: var(--accent); border-color: var(--accent); }
+
+    /* ── Token aliases ──────────────────────────────────────────────
+       This page was built before the rest of the LR pages and uses
+       ``--surface`` / ``--border`` where the others use
+       ``--surface-elev`` / ``--border-soft``. Aliasing here means
+       the shared ``.lr-tools-nav`` block below (and any future
+       cross-page components) uses identical CSS in every page
+       without per-page forks. */
+    :root, html[data-theme="light"], html[data-theme="dark"] {
+      --surface-elev: var(--surface);
+      --border-soft:  var(--border);
+    }
+
+    /* ── Execute live monitor (Step 4) ────────────────────────────────
+       Mirrors the monitor on /tools/lr-runner Execute panel. Both
+       feed off the same ``/lrr/state`` endpoint (state.execution.*),
+       so the visual stays consistent whichever page the user is on.
+       Rendered inside Step 4 only when there's an active run. */
+    .exec-monitor {
+      display: flex; flex-direction: column; gap: 14px;
+      background: var(--surface-inset);
+      border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px;
+      margin-top: 12px;
+    }
+    /* The parent ``.step`` is a CSS grid with the 44px num bubble in
+       column 1 and content in columns 2+3. Without an explicit
+       grid-column, this monitor falls into the 44px lane and every
+       stat card / vuser chip wraps to a single-column stack. Span it
+       across the content columns the same way ``.body`` and
+       ``.acts`` do via their grid-area declarations. */
+    .step .exec-monitor { grid-column: 2 / -1; }
+    .exec-stats {
+      display: grid; gap: 8px;
+      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    }
+    .exec-stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .exec-stat-label {
+      font-size: 10px; text-transform: uppercase; letter-spacing: .4px;
+      color: var(--text-3); font-weight: 700;
+    }
+    .exec-stat-value {
+      font-size: 19px; font-weight: 700; color: var(--text-1);
+      margin-top: 2px;
+    }
+    .exec-stat-running .exec-stat-value { color: var(--warn); }
+    .exec-stat-done    .exec-stat-value { color: var(--ok); }
+    .exec-stat-error   .exec-stat-value { color: var(--err); }
+    .exec-stat-running.is-active {
+      border-color: var(--warn);
+      animation: emPulse 1.6s ease-in-out infinite;
+    }
+    @keyframes emPulse {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(217,119,6,.18); }
+      50%      { box-shadow: 0 0 0 5px rgba(217,119,6,.06); }
+    }
+    .exec-progress {
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .exec-progress-label {
+      display: flex; justify-content: space-between;
+      font-size: 12px; font-weight: 600; color: var(--text-2);
+    }
+    .exec-progress-pct { color: var(--text-3); }
+    .exec-progress-bar {
+      height: 7px; background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px; overflow: hidden;
+    }
+    .exec-progress-fill {
+      height: 100%; background: var(--accent);
+      transition: width .35s ease-out; border-radius: 999px;
+    }
+    .exec-vusers {
+      display: flex; flex-wrap: wrap; gap: 3px;
+    }
+    /* Progressive ramp-up phase indicator on the Pipeline overview.
+       Single-line text that summarises the run shape — replaces the
+       chip-per-vuser strip the user found cluttered on the
+       Pipeline view. Coloured dots flag whether ramp-up is still
+       in progress (warn-orange), all vusers are live (ok-green),
+       or any are errored (err-red). */
+    .exec-phase {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 8px;
+      background: var(--surface-inset);
+      border: 1px solid var(--border);
+      font-size: 13px; color: var(--text-2);
+      line-height: 1.45; min-height: 40px;
+    }
+    .exec-phase .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--text-3); flex-shrink: 0;
+    }
+    .exec-phase.is-ramping .dot {
+      background: var(--warn);
+      animation: emPulse 1.6s ease-in-out infinite;
+    }
+    .exec-phase.is-steady .dot   { background: var(--ok);   }
+    .exec-phase.is-cooldown .dot { background: var(--accent); }
+    .exec-phase.is-done .dot     { background: var(--ok);   }
+    .exec-phase.is-error .dot    { background: var(--err);  }
+    .exec-phase .pieces {
+      display: inline-flex; align-items: center; gap: 6px;
+      flex-wrap: wrap;
+    }
+    .exec-phase .piece     { color: var(--text-2); }
+    .exec-phase .piece-num { font-weight: 700; color: var(--text-1); }
+    .exec-phase .sep       { color: var(--text-3); opacity: 0.6; }
+    .exec-phase .piece.errored .piece-num { color: var(--err); }
+    .exec-phase .piece.running .piece-num { color: var(--warn); }
+    .exec-phase .piece.up      .piece-num { color: var(--accent); }
+
+    /* ── Live transaction panel ─────────────────────────────────────
+       Compact summary on the Pipeline overview: a TPS / total line
+       and a top-5-by-count list. The Runner page has a full table
+       with min/max/p50/p90 — this is just enough to feel the run's
+       throughput without leaving the overview. */
+    .exec-livetx {
+      padding: 10px 12px; border-radius: 8px;
+      background: var(--surface-inset);
+      border: 1px solid var(--border);
+      font-size: 12.5px; color: var(--text-2);
+    }
+    .exec-livetx-header {
+      display: flex; align-items: center; gap: 14px;
+      flex-wrap: wrap;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--border);
+      margin-bottom: 8px;
+    }
+    .exec-livetx-tps strong { color: var(--accent); font-size: 16px; }
+    .exec-livetx-window { color: var(--text-3); font-size: 11.5px; }
+    .exec-livetx-total strong { color: var(--text-1); }
+    .exec-livetx-deeplink {
+      margin-left: auto; color: var(--accent);
+      text-decoration: none; font-size: 12px;
+    }
+    .exec-livetx-deeplink:hover { text-decoration: underline; }
+    .exec-livetx-top {
+      list-style: none; margin: 0; padding: 0;
+      display: grid; grid-template-columns: 1fr; gap: 4px;
+    }
+    .exec-livetx-top li {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 12px; align-items: center;
+      padding: 4px 0; font-size: 12.5px;
+    }
+    .exec-livetx-top .tx-name {
+      font-family: ui-monospace, "SFMono-Regular", Menlo,
+                   Consolas, monospace;
+      font-size: 12px; color: var(--text-1);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .exec-livetx-top .tx-count { color: var(--text-2); font-weight: 700; }
+    .exec-livetx-top .tx-dur   { color: var(--text-3); }
+    .exec-livetx-top .tx-fail .tx-count { color: var(--err); }
+
+    .exec-vu-chip {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 24px; height: 20px; padding: 0 5px;
+      border-radius: 4px; font-size: 10px; font-weight: 700;
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text-3);
+    }
+    .exec-vu-chip.s-running {
+      background: var(--warn-soft); color: var(--warn);
+      border-color: var(--warn);
+      animation: emPulse 1.6s ease-in-out infinite;
+    }
+    .exec-vu-chip.s-ok {
+      background: var(--ok-soft); color: var(--ok); border-color: var(--ok);
+    }
+    .exec-vu-chip.s-err {
+      background: var(--err-soft); color: var(--err); border-color: var(--err);
+    }
+
+    /* ── Unified LoadRunner tool nav ──────────────────────────────────
+       Identical block across all 5 LR pages. See the long comment in
+       tools/lr_runner/static/lr_runner.html for the full rationale. */
+    .lr-tools-nav {
+      display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+    }
+    .lr-tools-nav a.lr-nav-link {
+      color: var(--text-2); text-decoration: none;
+      font-weight: 600; font-size: 12.5px;
+      padding: 7px 11px; border-radius: 8px;
+      background: var(--surface-elev); border: 1px solid var(--border-soft);
+      cursor: pointer; transition: all .15s; white-space: nowrap;
+    }
+    .lr-tools-nav a.lr-nav-link:hover {
+      color: var(--accent); border-color: var(--accent);
+    }
+    .lr-tools-nav a.lr-nav-link[aria-current="page"] {
+      background: var(--accent); color: #fff;
+      border-color: var(--accent);
+      cursor: default; pointer-events: none;
+    }
+    .lr-tools-nav a.lr-nav-link.lr-nav-hub {
+      background: var(--surface-inset);
+    }
+    .lr-tools-nav .lr-nav-sep {
+      display: inline-block; width: 1px; height: 20px;
+      background: var(--border-soft); margin: 0 4px;
+    }
+
+    /* ── Hero ───────────────────────────────────────────────────── */
+    .hero {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 22px 24px; margin-bottom: 22px;
+      box-shadow: var(--shadow);
+    }
+    .hero h1 {
+      font-size: 22px; line-height: 1.25; margin-bottom: 6px;
+      color: var(--text-1);
+    }
+    .hero p {
+      color: var(--text-3); font-size: 13.5px;
+    }
+    .hero .progress {
+      margin-top: 14px;
+      display: flex; align-items: center; gap: 8px;
+      font-size: 12.5px; color: var(--text-3);
+    }
+    .hero .progress .bar {
+      flex: 1; height: 6px; border-radius: 3px;
+      background: var(--surface-inset); overflow: hidden;
+    }
+    .hero .progress .fill {
+      height: 100%; background: var(--accent);
+      transition: width .3s ease;
+    }
+
+    /* ── Step card ─────────────────────────────────────────────── */
+    .step {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px 22px; margin-bottom: 14px;
+      box-shadow: var(--shadow);
+      display: grid;
+      grid-template-columns: 44px 1fr auto;
+      grid-template-areas:
+        "num head badge"
+        ".   body body"
+        ".   form form"
+        ".   adv  adv"
+        ".   info info"
+        ".   acts acts"
+        ".   xtra xtra";
+      gap: 6px 16px;
+      position: relative;
+    }
+    /* ── Advanced-settings disclosure (was wrapping vertically into
+       the 44px ``num`` column because it had no grid-area). Now sits
+       full-width below the main form and renders the (pacing, …)
+       hint inline rather than as a vertical word list. */
+    .step .adv {
+      grid-area: adv;
+      margin-top: 8px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: transparent;
+    }
+    .step .adv > summary {
+      cursor: pointer; font-weight: 600; user-select: none;
+      display: list-item;  /* keep the disclosure triangle */
+    }
+    .step .adv > summary .adv-hint {
+      color: var(--text-3, #6b7280);
+      font-weight: 400;
+      margin-left: 8px;
+      font-size: 13px;
+      /* When the parent flex/grid squeezes the summary, allow the
+         hint to wrap but only at word boundaries — no per-character
+         vertical stacking like before. */
+      white-space: normal;
+      word-break: normal;
+    }
+    .step .adv .form { margin-top: 12px; }
+
+    /* ── Extra grid row for misc per-step CTAs (merge banner, etc.)
+       so they render full-width below acts instead of being jammed
+       into the num column. Anything with class="xtra" lands here. */
+    .step .xtra { grid-area: xtra; }
+    .step.is-active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .step.is-done   { border-left: 4px solid var(--ok); }
+    .step.is-failed { border-left: 4px solid var(--err); }
+    .step.is-running{ border-left: 4px solid var(--accent); }
+    /* Brief flash when the user is deep-linked into a step
+       (e.g. recorder -> /tools/lr-pipeline#step2). Tells them "here's
+       where you landed" without a modal dialog. */
+    .step.is-focused {
+      animation: stepFocusPulse 2.2s ease-out 1;
+    }
+    @keyframes stepFocusPulse {
+      0%   { box-shadow: 0 0 0 0 var(--accent-soft); }
+      30%  { box-shadow: 0 0 0 6px var(--accent-soft); }
+      100% { box-shadow: 0 0 0 0 var(--accent-soft); }
+    }
+
+    .step .num {
+      grid-area: num;
+      width: 36px; height: 36px; border-radius: 50%;
+      background: var(--surface-inset);
+      border: 2px solid var(--border-strong);
+      color: var(--text-2);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 15px;
+      flex-shrink: 0;
+    }
+    .step.is-done .num    { background: var(--ok-soft);    border-color: var(--ok);    color: var(--ok); }
+    .step.is-running .num { background: var(--accent-soft);border-color: var(--accent);color: var(--accent); }
+    .step.is-failed .num  { background: var(--err-soft);   border-color: var(--err);   color: var(--err); }
+
+    .step .head {
+      grid-area: head;
+      display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+    }
+    .step .head h2 {
+      font-size: 16px; font-weight: 700; color: var(--text-1); line-height: 1.3;
+    }
+    .step .head .opt {
+      font-size: 11px; color: var(--text-3); font-weight: 500;
+      padding: 1px 7px; border-radius: 4px;
+      background: var(--surface-inset);
+    }
+
+    .step .badge {
+      grid-area: badge;
+      font-size: 11.5px; font-weight: 600;
+      padding: 4px 10px; border-radius: 999px;
+      background: var(--surface-inset); color: var(--text-3);
+      display: inline-flex; align-items: center; gap: 6px;
+      white-space: nowrap; align-self: start;
+    }
+    .badge.ok      { background: var(--ok-soft);     color: var(--ok); }
+    .badge.warn    { background: var(--warn-soft);   color: var(--warn); }
+    .badge.err     { background: var(--err-soft);    color: var(--err); }
+    .badge.running { background: var(--accent-soft); color: var(--accent); }
+    .badge .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: currentColor;
+    }
+    .badge.running .dot {
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%      { opacity: .35; transform: scale(.7); }
+    }
+
+    /* Inline spinner for "Asking Ollama for a verdict…" while the
+       verdict node is running. A 12px circle with a single animated
+       arc; matches the spinner on the Agent page so the two views
+       feel consistent. */
+    .spinner {
+      display: inline-block;
+      width: 12px; height: 12px;
+      border: 2px solid var(--border, #ccc);
+      border-top-color: var(--warn-fg, #b45309);
+      border-radius: 50%;
+      animation: spinSpin 0.9s linear infinite;
+      vertical-align: -2px;
+    }
+    @keyframes spinSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    .step .body {
+      grid-area: body;
+      font-size: 13.5px; color: var(--text-2);
+    }
+    .step .info {
+      grid-area: info;
+      font-size: 12.5px; color: var(--text-3);
+      margin-top: 6px;
+    }
+    .step .info strong { color: var(--text-2); }
+
+    .step .form {
+      grid-area: form;
+      margin-top: 10px;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    }
+    .step .form label {
+      font-size: 11px; font-weight: 600;
+      color: var(--text-3); text-transform: uppercase;
+      letter-spacing: .3px; margin-bottom: 3px; display: block;
+    }
+    .step .form input {
+      width: 100%; padding: 7px 10px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--surface-inset);
+      color: var(--text-1); font-size: 13px; font-family: inherit;
+    }
+    .step .form input:focus { outline: none; border-color: var(--accent); }
+    @media (max-width: 600px) {
+      .step .form { grid-template-columns: 1fr 1fr; }
+    }
+
+    .step .acts {
+      grid-area: acts;
+      margin-top: 14px;
+      display: flex; gap: 8px; flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 8px 14px; border-radius: 7px;
+      font-weight: 600; font-size: 13px; font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--accent); background: var(--accent); color: #fff;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover:not(:disabled) { filter: brightness(.92); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn.secondary {
+      background: var(--surface); color: var(--text-2);
+      border: 1px solid var(--border);
+    }
+    .btn.secondary:hover:not(:disabled) {
+      color: var(--accent); border-color: var(--accent);
+    }
+    .btn.ghost {
+      background: transparent; color: var(--text-3);
+      border: 1px solid transparent; padding: 8px 6px;
+    }
+    .btn.ghost:hover { color: var(--accent); }
+    .btn.danger {
+      background: transparent; color: #b91c1c;
+      border: 1px solid #fecaca; padding: 6px 12px;
+      font-size: 12.5px; font-weight: 600;
+    }
+    .btn.danger:hover:not(:disabled) {
+      background: #fef2f2; border-color: #fca5a5;
+    }
+    .btn.danger:disabled { opacity: 0.55; cursor: progress; }
+
+    /* ── Full-reset confirmation modal ─────────────────────────────────
+       Shown when the user clicks "Full reset". A confirm() popup
+       isn't enough here because the action wipes 4 separate tool
+       workspaces and we want the user to see the list before the
+       irreversible click. ESC and clicking the backdrop dismiss. */
+    .lr-modal-backdrop {
+      position: fixed; inset: 0; z-index: 9000;
+      background: rgba(15, 23, 42, 0.55);
+      display: none; align-items: center; justify-content: center;
+      animation: lrModalFadeIn 0.18s ease;
+    }
+    .lr-modal-backdrop.is-open { display: flex; }
+    @keyframes lrModalFadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .lr-modal {
+      background: var(--surface); color: var(--text-1);
+      border: 1px solid var(--border); border-radius: 12px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.25);
+      padding: 22px 24px; max-width: 480px; width: calc(100% - 48px);
+      animation: lrModalSlideIn 0.22s ease;
+    }
+    @keyframes lrModalSlideIn {
+      from { transform: translateY(8px); opacity: 0; }
+      to   { transform: translateY(0);   opacity: 1; }
+    }
+    .lr-modal h3 {
+      font-size: 16px; font-weight: 700; margin: 0 0 8px;
+      color: var(--text-1);
+    }
+    .lr-modal p {
+      font-size: 13.5px; color: var(--text-2);
+      line-height: 1.5; margin: 0 0 12px;
+    }
+    .lr-modal ul {
+      font-size: 13px; color: var(--text-2); margin: 0 0 16px 0;
+      padding-left: 20px; line-height: 1.7;
+    }
+    .lr-modal ul li code {
+      background: var(--surface-inset); padding: 1px 6px;
+      border-radius: 4px; font-size: 12px;
+    }
+    .lr-modal .preserved {
+      font-size: 12.5px; color: var(--text-3);
+      background: var(--surface-inset);
+      border: 1px solid var(--border);
+      border-radius: 6px; padding: 8px 10px; margin-bottom: 16px;
+    }
+    .lr-modal .actions {
+      display: flex; gap: 8px; justify-content: flex-end;
+      margin-top: 4px;
+    }
+    .lr-modal .actions .btn.danger {
+      background: #dc2626; color: #fff; border-color: #dc2626;
+    }
+    .lr-modal .actions .btn.danger:hover:not(:disabled) {
+      background: #b91c1c; border-color: #b91c1c;
+    }
+
+    .footer {
+      margin-top: 28px;
+      font-size: 12px; color: var(--text-3);
+      text-align: center;
+    }
+    .footer code {
+      background: var(--surface-inset); padding: 1px 6px; border-radius: 4px;
+    }
+
+    /* ── Running LR processes panel ───────────────────────────────────────
+     * Inline collapsible attached to the hero row. Same data path as
+     * the LR Runner page's /lrr/processes endpoint, just rendered with
+     * the pipeline page's own card styling so it visually belongs. */
+    .proc-panel-inline {
+      max-width: 920px; margin: 0 auto 14px auto;
+      padding: 12px 16px; border-radius: 10px;
+      background: var(--surface-elev);
+      border: 1px solid var(--border-soft);
+      font-size: 13px;
+    }
+    .proc-panel-inline-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 8px;
+    }
+    .proc-panel-inline-head h3 {
+      font-size: 13px; font-weight: 700; margin: 0;
+      letter-spacing: .02em; color: var(--text-2);
+    }
+    .proc-panel-inline-head .proc-actions {
+      display: flex; gap: 6px;
+    }
+    .proc-panel-inline-head button {
+      font-size: 12px; padding: 4px 10px; border-radius: 6px;
+      border: 1px solid var(--border-soft); background: var(--surface-inset);
+      color: var(--text-3); cursor: pointer;
+    }
+    .proc-panel-inline-head button:hover {
+      color: var(--accent); border-color: var(--accent);
+    }
+    .proc-panel-inline-head button.danger:hover {
+      color: #c1121f; border-color: #c1121f;
+    }
+    .proc-panel-inline .proc-summary {
+      font-size: 12px; color: var(--text-muted); margin-bottom: 8px;
+    }
+    .proc-panel-inline .proc-table {
+      width: 100%; border-collapse: collapse; font-size: 12px;
+    }
+    .proc-panel-inline .proc-table th,
+    .proc-panel-inline .proc-table td {
+      padding: 6px 8px; text-align: left;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .proc-panel-inline .proc-table th {
+      font-weight: 600; color: var(--text-3);
+      font-size: 11px; text-transform: uppercase; letter-spacing: .04em;
+    }
+    .proc-panel-inline .proc-table td.proc-image {
+      font-family: ui-monospace, Consolas, monospace;
+    }
+    .proc-panel-inline .proc-table tr.tracked {
+      background: rgba(59, 130, 246, .08);
+    }
+    .proc-panel-inline .proc-table tr.tracked td.proc-image {
+      font-weight: 600;
+    }
+    .proc-panel-inline .kill-btn {
+      font-size: 11px; padding: 3px 8px; border-radius: 5px;
+      border: 1px solid var(--border-soft);
+      background: var(--surface-inset); color: var(--text-3);
+      cursor: pointer;
+    }
+    .proc-panel-inline .kill-btn:hover {
+      color: #c1121f; border-color: #c1121f;
+    }
+    .proc-panel-inline .kill-btn:disabled {
+      opacity: .5; cursor: not-allowed;
+    }
+    .proc-panel-inline .proc-empty {
+      font-size: 12px; color: var(--text-muted);
+      padding: 10px 6px; text-align: center; font-style: italic;
+    }
+    .proc-tracked-dot {
+      display: inline-block; width: 7px; height: 7px;
+      border-radius: 50%; background: var(--accent);
+      margin-right: 6px; vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="/static/lr_stepper.css">
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <a class="link" href="/" title="Performance Automation Hub">← Hub</a>
+    <!-- Persistent step stepper. The mount div is filled in by
+         /static/lr_stepper.js once the DOM is ready; status icons
+         update every 5s via /agent/state + /rec/state polling.
+         data-current="overview" highlights the home pill on this
+         (Pipeline) page; sub-tools set their step id (record /
+         enhance / etc.). See lr_stepper.js for the full rationale. -->
+    <div id="lrStepperMount" class="lr-stepper-mount" data-current="overview"></div>
+    <button class="link" id="themeBtn">☀️</button>
+  </div>
+
+  <div class="hero">
+    <div style="display:flex; align-items:flex-start; gap:16px">
+      <div style="flex:1; min-width:0">
+        <h1>Run a load test, end-to-end</h1>
+        <p>Each step is independent — start wherever you have data. Live status updates every 3 seconds.</p>
+      </div>
+      <!-- Force-kill panic button. Same row as Full reset because
+           it's a similar "I'm stuck, get me out" gesture, but
+           narrower in scope: it only kills processes + clears the
+           "is something running?" flags, it does NOT wipe any
+           workspace. Use when the recorder/agent gets stuck on the
+           "Cancel the running agent first" dialog because the
+           runner thread is wedged or there are orphaned mdrv.exe /
+           Wlrun.exe processes from a previous crash.
+
+           POSTs to /agent/force_kill which:
+             1. Sets the agent cancel flag
+             2. Calls stage3_execute.cancel against the runner state
+             3. Sweeps mdrv/Wlrun/magentproc/analysisui by image name
+             4. Hard-releases the agent thread bookkeeping so
+                /agent/state.running flips to false on the next poll. -->
+      <!-- Inline "Running processes" panel toggle. Lets the user
+           SEE which mdrv.exe / Wlrun.exe processes are alive before
+           reaching for the Force-kill button — a quick "is anything
+           orphaned?" check is far less destructive than the panic
+           sweep. Wraps the same /lrr/processes + /lrr/kill_pid +
+           /lrr/kill_all endpoints as the LR Runner page so the
+           snapshot semantics stay identical across both UIs. -->
+      <button class="btn ghost" id="procToggleBtn" type="button"
+              style="margin-right:8px"
+              title="Show every mdrv.exe / Wlrun.exe alive on the host.">
+        🔍 Running processes
+      </button>
+      <button class="btn danger" id="forceKillBtn" type="button"
+              style="margin-right:8px"
+              title="Kill all running mdrv/Wlrun processes and release any stuck agent. No workspace is wiped.">
+        ⚠ Force kill all
+      </button>
+      <!-- Full reset clears every per-tool workspace at once so the
+           user can start a completely fresh flow without seeing
+           stale Correlator candidates / runner outputs / agent state
+           bleeding through. Each tool's own /reset endpoint already
+           preserves its library/, so saved recordings + saved
+           scenarios survive this. The confirmation modal below
+           lists exactly what gets wiped and what's preserved. -->
+      <button class="btn danger" id="fullResetBtn" type="button"
+              title="Wipe recorder, correlator, runner and agent workspaces in one click">
+        ↺ Full reset
+      </button>
+    </div>
+    <div class="progress">
+      <span id="progLabel">0 of 5 complete</span>
+      <div class="bar"><div class="fill" id="progFill" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <!-- Inline "Running LR processes" panel.
+       Hidden by default; toggled open by ``procToggleBtn``. Same
+       data path as ``lr_runner.html`` (the /lrr/processes endpoint),
+       so a perf engineer running just one tab still gets a
+       single-source-of-truth view of host processes. The body is
+       populated by the ``_pipelineRenderProcSnapshot`` helper at
+       the bottom of the page. -->
+  <div class="proc-panel-inline" id="procPanelInline" hidden>
+    <div class="proc-panel-inline-head">
+      <h3>Running LR processes on this host</h3>
+      <div class="proc-actions">
+        <button id="procRefreshBtn" type="button"
+                title="Re-snapshot mdrv.exe / Wlrun.exe / magentproc.exe / analysisui.exe">
+          ↻ Refresh
+        </button>
+        <button id="procKillAllBtn" type="button" class="danger"
+                title="Sweep-kill all LR processes (same as Force kill all)">
+          Kill all
+        </button>
+      </div>
+    </div>
+    <div class="proc-summary" id="procSummary">Loading…</div>
+    <div id="procTableHost"></div>
+  </div>
+
+  <!-- ── Full-reset confirmation modal ─────────────────────────────
+       Shown when the user clicks the "Full reset" button above.
+       Lists what gets wiped and what survives so the irreversible
+       "Yes, reset everything" click is informed. The reset itself
+       fans out POSTs to /rec/reset, /lr/reset, /lrr/reset and
+       /agent/reset, then reloads the page so every cached UI panel
+       reflects the clean state.
+
+       Live-run guard
+       --------------
+       When the modal opens, we check ``/agent/state`` and
+       ``/lrr/state``. If a pipeline run is in flight we surface
+       the ``running-warn`` panel (otherwise hidden) and reorder
+       the confirm flow to: cancel agent → cancel runner →
+       wait for vusers to die → reset. Without that ordering the
+       reset wipes ``execution.status`` to idle while ``mdrv.exe``
+       processes keep running silently — the silent-zombie
+       regression that prompted this whole guard. -->
+  <div class="lr-modal-backdrop" id="fullResetModal" role="dialog"
+       aria-modal="true" aria-labelledby="fullResetTitle" hidden>
+    <div class="lr-modal">
+      <h3 id="fullResetTitle">Reset every workflow stage?</h3>
+      <p>This wipes the workspace of all four LoadRunner sub-tools so
+         you can start a new flow without any leftover state from the
+         previous run.</p>
+      <!-- Conditional warning panel — populated by ``wireFullReset``
+           on modal open. ``display:none`` by default so static
+           markup stays clean. -->
+      <div id="fullResetRunningWarn" class="preserved"
+           style="display:none; margin:10px 0; padding:12px 14px;
+                  background:#fef3c7; color:#92400e;
+                  border:1px solid #fde68a; border-radius:8px;
+                  line-height:1.55">
+        <strong>A pipeline run is currently in flight.</strong>
+        <span id="fullResetRunningWarnDetail"></span>
+        Confirming will <em>cancel the run</em> (kill all live vuser
+        processes) and then wipe state. The cancel happens before
+        the wipe so we don't leave orphan <code>mdrv.exe</code>
+        processes running silently.
+      </div>
+      <ul>
+        <li><strong>Recorder</strong> (<code>/rec/reset</code>): clears HAR, snapshots, trace, recorded_script.zip</li>
+        <li><strong>Correlator</strong> (<code>/lr/reset</code>): clears candidates, parameters, exports</li>
+        <li><strong>Runner</strong> (<code>/lrr/reset</code>): clears scenario, validation, execute, report outputs</li>
+        <li><strong>Agent</strong> (<code>/agent/reset</code>): clears the 6-node graph state + verdict</li>
+      </ul>
+      <div class="preserved">
+        <strong>Preserved:</strong> saved recordings (Recorder library),
+        saved scenarios (Runner library), and your theme + UI prefs.
+        Only the <em>current</em> in-flight state is wiped.
+      </div>
+      <div class="actions">
+        <button class="btn ghost" type="button" id="fullResetCancel">Cancel</button>
+        <button class="btn danger" type="button" id="fullResetConfirm">Yes, reset everything</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky inline error surface. Populated by ``_showPipelineError``
+       whenever ``/agent/start`` rejects (script-source preflight,
+       network error, etc). Sits above the steps so the user always
+       sees WHY the click didn't kick off a run, instead of staring
+       at a Scenario card stuck on "Not started" with no
+       explanation. Hidden by default. -->
+  <div id="pipelineErrorBanner"
+       style="display:none; margin:0 auto 16px auto; max-width:920px;
+              padding:12px 16px; border-radius:8px;
+              background:#fef2f2; color:#991b1b;
+              border:1px solid #fecaca; font-size:13px;
+              line-height:1.55"></div>
+
+  <!-- ─── STEP 1: RECORD ─────────────────────────────────────────── -->
+  <div class="step" id="step1" data-step="1">
+    <div class="num">1</div>
+    <div class="head"><h2>Record</h2></div>
+    <div class="badge" id="s1-badge"><span class="dot"></span><span class="lbl">Not started</span></div>
+    <div class="body">
+      Drive a browser through your user journey. The recorder captures every HTTP request into a HAR file.
+    </div>
+    <div class="info" id="s1-info">No recording yet.</div>
+    <div class="acts">
+      <!-- ?from=pipeline arms the recorder's auto-return banner so
+           the user is offered a one-click jump to Step 2 the moment
+           the recording converts cleanly. Standalone visits (no
+           query string) keep the recorder behaving as before. -->
+      <a class="btn"           href="/tools/lr-recorder?from=pipeline">Open recorder →</a>
+      <button class="btn secondary" id="s1-send" disabled>Send to next step</button>
+    </div>
+  </div>
+
+  <!-- ─── STEP 2: ENHANCE ────────────────────────────────────────── -->
+  <div class="step" id="step2" data-step="2">
+    <div class="num">2</div>
+    <div class="head"><h2>Enhance</h2><span class="opt">Optional</span></div>
+    <div class="badge" id="s2-badge"><span class="dot"></span><span class="lbl">Not started</span></div>
+    <div class="body">
+      Correlate dynamic session IDs and parameterise hard-coded values. Skip this if your script already works as-is.
+    </div>
+    <!-- Apply-mode picker. Forwarded to /agent/start when the user
+         clicks "Run pipeline" in Step 3. Default: propose-only. -->
+    <div class="form" style="grid-template-columns: 1fr">
+      <div>
+        <label>Apply mode</label>
+        <select id="f-apply-mode">
+          <option value="propose" selected>Propose only — review at /tools/loadrunner before applying (default)</option>
+          <option value="auto_apply_safe">Auto-apply (safe) — only JSON + header candidates</option>
+          <option value="auto_apply">Auto-apply (all) — every candidate, including text/regex</option>
+        </select>
+      </div>
+    </div>
+    <div class="info" id="s2-info">No correlation run yet.</div>
+    <div class="acts">
+      <button class="btn"           id="s2-run-enhance">▶ Run Enhance only</button>
+      <!-- ?from=pipeline arms the correlator's auto-return banner. -->
+      <a class="btn secondary"     href="/tools/loadrunner?from=pipeline">Open correlator →</a>
+      <button class="btn ghost"    id="s2-skip">I'll skip this</button>
+      <!-- "Merge enhanced Action.c" + "Continue to Scenario Creation"
+           used to live here. The enhance node already merges the
+           reviewed Action.c when the Apply mode is set to anything
+           other than "Propose only", and the Pipeline auto-advances
+           to Step 3 when enhance finishes — so both buttons were
+           duplicate UX with paths users could take that the engine
+           handles for them. Removed per user feedback. -->
+    </div>
+  </div>
+
+  <!-- ─── STEP 3: SCENARIO ───────────────────────────────────────── -->
+  <div class="step" id="step3" data-step="3">
+    <div class="num">3</div>
+    <div class="head"><h2>Create scenario</h2></div>
+    <div class="badge" id="s3-badge"><span class="dot"></span><span class="lbl">Not started</span></div>
+    <div class="body">
+      Set load shape, then click <strong>Run pipeline</strong> — that single click runs scenario → execute → analyse.
+      <details style="margin-top:6px; font-size:12.5px; color:var(--text-3)">
+        <summary style="cursor:pointer; user-select:none">
+          Why am I seeing the same fields here and on the
+          <a href="/tools/lr-agent" target="_blank">LR Agent page</a>?
+        </summary>
+        <div style="margin-top:6px; line-height:1.6">
+          Both screens drive the <strong>same</strong> backend agent
+          (<code>/agent/start</code>). This page is the one-click
+          wizard — what you type here is what gets sent. The
+          <em>LR Agent</em> page is the same form with more knobs
+          and a live trace; it's useful for re-runs or debugging,
+          but you don't need to fill both. The agent's "Build
+          scenario" node uses these values to generate
+          <code>scenario.lrs</code> + a runnable bundle, then
+          continues to Validate &rarr; Execute &rarr; Analyse on its own.
+        </div>
+      </details>
+    </div>
+    <div class="form">
+      <div>
+        <label>Vusers</label>
+        <input type="number" id="f-vusers" value="5" min="1" max="500">
+      </div>
+      <div>
+        <label>Ramp-up (sec)</label>
+        <input type="number" id="f-ramp" value="30" min="0" max="3600">
+      </div>
+      <div>
+        <label>Duration (sec)</label>
+        <input type="number" id="f-duration" value="60" min="10" max="86400">
+        <div class="hint" style="font-size:11px; color:#666; margin-top:4px">
+          Steady-state seconds after ramp-up. Total run ≈ ramp-up +
+          duration (+ ramp-down in Wlrun mode).
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Gap 5: Advanced runtime settings ─────────────────────────
+         Collapsed by default to keep the form simple for the
+         95% case (vusers + ramp + duration). Power users who need
+         pacing / iterations / log control expand once and the
+         form remembers the chosen state via the disclosure.
+         ``class="adv"`` slots the details into its own grid row
+         (see .step CSS) so the (pacing, ...) hint flows inline
+         instead of wrapping per-character into the num column. -->
+    <details id="s3-advanced" class="adv">
+      <summary>
+        Advanced runtime settings
+        <span class="adv-hint">
+          (pacing, iterations, log level, think time, ramp-down,
+           scenario name, load generator)
+        </span>
+      </summary>
+      <div class="form">
+        <div>
+          <label>Ramp-down (sec)</label>
+          <input type="number" id="f-rampdown" value="30" min="0" max="3600">
+        </div>
+        <div>
+          <label>Pacing (sec)</label>
+          <input type="number" id="f-pacing" value="1" min="0" max="3600">
+        </div>
+        <div>
+          <label>Iterations</label>
+          <input type="number" id="f-iterations" value="1" min="1" max="10000">
+        </div>
+        <div>
+          <label>Think time</label>
+          <select id="f-thinktime">
+            <option value="as_recorded" selected>As recorded</option>
+            <option value="ignore">Ignore (fastest)</option>
+            <option value="random">Random ±50%</option>
+          </select>
+        </div>
+        <div>
+          <label>Log level</label>
+          <!-- ── Gap 5 (user chose option A): single 3-way dropdown.
+               Disabled = no replay log (max throughput); Brief =
+               messages only (default); Extended = full request/
+               response trace (use sparingly, large logs). -->
+          <select id="f-loglevel">
+            <option value="disabled">Disabled (no log)</option>
+            <option value="brief" selected>Brief (messages only)</option>
+            <option value="extended">Extended (full trace)</option>
+          </select>
+        </div>
+        <div>
+          <label>Scenario name</label>
+          <input type="text" id="f-scenario-name" value="LRRunnerScenario"
+                 maxlength="64">
+        </div>
+        <div>
+          <label>Load generator</label>
+          <input type="text" id="f-load-gen" value="localhost" maxlength="64">
+        </div>
+        <div>
+          <label>Execution mode</label>
+          <!-- Headless = mdrv.exe spawned per vuser. No GUI, fastest,
+               works on a build agent without LR Controller installed.
+               Wlrun GUI = Wlrun.exe Controller drives the run with
+               its standard schedule (ramp-up + duration + ramp-down)
+               and the familiar Controller window. Use this when you
+               want the visual scenario monitor or you'll save the
+               .lrs and re-run later in the LR GUI. -->
+          <select id="f-execmode">
+            <option value="headless" selected>Headless (mdrv.exe, no GUI)</option>
+            <option value="wlrun">Wlrun GUI (Controller window)</option>
+          </select>
+          <div class="hint" style="font-size:11px; color:#666; margin-top:4px">
+            Wlrun GUI requires LR Controller installed on this machine.
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Tier 1.2: SLA acceptance criteria ──────────────────────
+           These four fields turn the run into an *acceptance* test:
+           the report flags PASS / WARN / FAIL based on whether the
+           steady-state metrics meet the thresholds. Leave any field
+           blank to disable that axis. Leaving everything blank ⇒ no
+           SLA gate (same behaviour the tool had before). -->
+      <h3 style="margin-top:18px">SLA (acceptance thresholds)</h3>
+      <div class="hint" style="font-size:12px; color:#666; margin-bottom:8px">
+        Optional. Each axis is checked against the
+        <strong>steady-state</strong> stats (excludes ramp-up).
+        Up to <strong>25 %</strong> over budget = WARN; more than
+        25 % over = FAIL. Leave blank to skip an axis.
+      </div>
+      <div class="grid">
+        <div>
+          <label>p95 max (sec)</label>
+          <input type="number" id="f-sla-p95" placeholder="e.g. 2.0"
+                 min="0" max="3600" step="0.05">
+          <div class="hint" style="font-size:11px; color:#666; margin-top:4px">
+            95th-percentile response time per transaction.
+          </div>
+        </div>
+        <div>
+          <label>p99 max (sec)</label>
+          <input type="number" id="f-sla-p99" placeholder="e.g. 5.0"
+                 min="0" max="3600" step="0.05">
+          <div class="hint" style="font-size:11px; color:#666; margin-top:4px">
+            Tail latency. Tighter than p95 typically.
+          </div>
+        </div>
+        <div>
+          <label>Avg max (sec)</label>
+          <input type="number" id="f-sla-avg" placeholder="e.g. 1.0"
+                 min="0" max="3600" step="0.05">
+        </div>
+        <div>
+          <label>Error rate max (%)</label>
+          <input type="number" id="f-sla-err" placeholder="e.g. 1.0"
+                 min="0" max="100" step="0.1">
+          <div class="hint" style="font-size:11px; color:#666; margin-top:4px">
+            Per-tx fail rate AND overall error budget.
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <div class="info" id="s3-info"></div>
+    <div class="acts">
+      <button class="btn"           id="runBtn">▶ Run pipeline</button>
+      <button class="btn secondary" id="cancelBtn" disabled>Cancel</button>
+      <!-- Drill-down to the Runner's Scenario panel for users who want
+           manual control over Wlrun scenario fields. The hash is read
+           by activateFromHash() in lr_runner.html on page load. -->
+      <a       class="btn ghost"    href="/tools/lr-runner#scenario">Open in Runner →</a>
+    </div>
+  </div>
+
+  <!-- ─── STEP 4: EXECUTE ────────────────────────────────────────── -->
+  <div class="step" id="step4" data-step="4">
+    <div class="num">4</div>
+    <div class="head"><h2>Execute</h2></div>
+    <div class="badge" id="s4-badge"><span class="dot"></span><span class="lbl">Not started</span></div>
+    <div class="body">
+      The agent replays the script under <code>mdrv.exe</code>, then runs the load test via <code>Wlrun.exe</code>.
+    </div>
+    <div class="info" id="s4-info">Starts automatically after step 3.</div>
+
+    <!-- Live monitor — same shape as the panel on /tools/lr-runner.
+         Hidden until /lrr/state reports an active run. Driven by the
+         3s refresh() loop already polling /agent/state, with a
+         sibling /lrr/state fetch added so we don't have to wait for
+         the agent to surface the per-vuser breakdown. -->
+    <div id="s4-monitor" class="exec-monitor" style="display:none">
+      <div class="exec-stats">
+        <div class="exec-stat">
+          <div class="exec-stat-label">Planned</div>
+          <div class="exec-stat-value" id="s4-em-planned">—</div>
+        </div>
+        <div class="exec-stat exec-stat-running">
+          <div class="exec-stat-label">Running</div>
+          <div class="exec-stat-value" id="s4-em-running">—</div>
+        </div>
+        <div class="exec-stat exec-stat-done">
+          <div class="exec-stat-label">Done</div>
+          <div class="exec-stat-value" id="s4-em-done">—</div>
+        </div>
+        <div class="exec-stat exec-stat-error">
+          <div class="exec-stat-label">Errored</div>
+          <div class="exec-stat-value" id="s4-em-errored">—</div>
+        </div>
+        <div class="exec-stat">
+          <div class="exec-stat-label">Elapsed</div>
+          <div class="exec-stat-value" id="s4-em-elapsed">—</div>
+        </div>
+      </div>
+      <div class="exec-progress">
+        <div class="exec-progress-label">
+          <span id="s4-em-progress-label">0 / 0 vusers complete</span>
+          <span id="s4-em-progress-pct" class="exec-progress-pct">0%</span>
+        </div>
+        <div class="exec-progress-bar">
+          <div class="exec-progress-fill" id="s4-em-progress-fill"
+               style="width:0%"></div>
+        </div>
+      </div>
+      <!-- Progressive ramp-up indicator. Replaces the per-vuser chip
+           strip the user complained about — at 10 vusers the chips
+           ate horizontal space but didn't tell them anything they
+           couldn't read from the stat cards above; at 100+ vusers
+           they'd be unreadable. The textual phase line scales:
+              "8 of 10 vusers up · 5 complete · 0 errored"
+           is one glance instead of squinting at coloured dots. The
+           Runner page (a deeper view) still shows chips for the
+           per-vuser detail. -->
+      <div class="exec-phase" id="s4-em-phase" aria-live="polite"></div>
+
+      <!-- Live transaction telemetry. Backed by ex.live_tx which is
+           computed in stage3_execute._update_live_tx every poll.
+           Shows TPS over a 30s rolling window, the total transactions
+           completed so far, and the top 5 transactions by count.
+           Hidden until at least one transaction has been observed —
+           we don't want to flash an empty table during the first
+           few seconds before mdrv has emitted its first
+           "Transaction X ended..." line.
+
+           For a deeper per-name table including avg duration etc,
+           the user clicks "Open in Runner" — the Runner page has a
+           full per-tx live monitor. -->
+      <div class="exec-livetx" id="s4-em-livetx"
+           style="display:none" aria-live="polite">
+        <div class="exec-livetx-header">
+          <span class="exec-livetx-tps">
+            <strong id="s4-em-tps">0</strong> TPS
+            <span class="exec-livetx-window">(30s window)</span>
+          </span>
+          <span class="exec-livetx-total">
+            <strong id="s4-em-tx-total">0</strong> transactions completed
+          </span>
+          <a class="exec-livetx-deeplink" id="s4-em-livetx-deeplink"
+             href="/tools/lr-runner#execute"
+             title="Open the Runner's full per-transaction live table">
+             Full breakdown →
+          </a>
+        </div>
+        <ul class="exec-livetx-top" id="s4-em-tx-top"></ul>
+      </div>
+    </div>
+    <div class="acts">
+      <!-- Drill-down to the Runner's Execute panel (per-vuser logs,
+           cancel button, full live tail). Step 4 has no inline manual
+           "run" — execution always kicks off automatically from
+           Step 3's "Run pipeline" — so the only acts row item is the
+           drill-down. -->
+      <a       class="btn ghost"    href="/tools/lr-runner#execute">Open in Runner →</a>
+    </div>
+  </div>
+
+  <!-- ─── STEP 5: ANALYZE ────────────────────────────────────────── -->
+  <div class="step" id="step5" data-step="5">
+    <div class="num">5</div>
+    <div class="head"><h2>Analyze</h2></div>
+    <div class="badge" id="s5-badge"><span class="dot"></span><span class="lbl">Not started</span></div>
+    <div class="body">
+      HTML report via <code>analysisui.exe</code> + a pass/warn/fail summary from the local Ollama model.
+    </div>
+    <div class="info" id="s5-info">Waiting for execution to finish.</div>
+    <div class="acts">
+      <button class="btn secondary" id="reportBtn" disabled>Open report folder</button>
+      <!-- Drill-down to the Runner's Report panel: shows the same
+           HTML report inline, plus per-transaction stats. The Verdict
+           card on this Pipeline page is already the friendly summary
+           — users who want raw model trace can open the engine view
+           via the small "Engine view" link at the bottom. -->
+      <a       class="btn ghost"    href="/tools/lr-runner#report">Open in Runner →</a>
+    </div>
+  </div>
+
+  <div class="footer">
+    Need a deeper dive? Each step's <strong>Open in&hellip;</strong> button takes you to the
+    detailed tool page. Status auto-refreshes every 3 s. &middot;
+    <a href="/tools/lr-agent" style="color:inherit;opacity:0.65">Engine view (debug)</a>
+  </div>
+</div>
+
+<script>
+  // ── Cross-page nav highlight ──────────────────────────────────────
+  // See lr_runner.html for the full rationale; same IIFE on every LR
+  // page so the active tab pill is data-driven.
+  (function highlightCurrentLrTool() {
+    var path = window.location.pathname.replace(/\/$/, '');
+    var slugs = {
+      '/tools/lr-pipeline': 'pipeline',
+      '/tools/lr-recorder': 'recorder',
+      '/tools/loadrunner':  'correlator',
+      '/tools/lr-runner':   'runner',
+      '/tools/lr-agent':    'agent',
+    };
+    var here = slugs[path];
+    if (!here) return;
+    var link = document.querySelector('.lr-nav-link[data-nav="' + here + '"]');
+    if (link) link.setAttribute('aria-current', 'page');
+  })();
+
+  // ── Theme toggle ───────────────────────────────────────────────────
+  const themeBtn = document.getElementById('themeBtn');
+  function refreshThemeIcon() {
+    const t = document.documentElement.getAttribute('data-theme') || 'light';
+    themeBtn.textContent = (t === 'dark') ? '🌙' : '☀️';
+  }
+  themeBtn.addEventListener('click', () => {
+    const cur = document.documentElement.getAttribute('data-theme') || 'light';
+    const next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('h2l-theme', next); } catch (_) {}
+    refreshThemeIcon();
+  });
+  refreshThemeIcon();
+
+  // ── Small helpers ──────────────────────────────────────────────────
+  function fmt(n) { return Number(n || 0).toLocaleString(); }
+  // ``escapeHtml`` was being called on multiple lines (state messages,
+  // banner content, agent details) without ever being defined. The
+  // calls silently no-op'd in some browsers (returning ``undefined``)
+  // and threw in others — exactly the kind of latent bug that turns
+  // "click Run pipeline" into "nothing happens" because the JS dies
+  // mid-render before the request is sent. Defining it here as a
+  // tiny pure-string transform fixes every call site at once.
+  function escapeHtml(s) {
+    if (s === null || s === undefined) return '';
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+  function relTime(iso) {
+    if (!iso) return '';
+    try {
+      const d = new Date(iso);
+      const sec = Math.max(0, Math.round((Date.now() - d.getTime()) / 1000));
+      if (sec < 60)    return sec + 's ago';
+      if (sec < 3600)  return Math.round(sec / 60) + 'm ago';
+      if (sec < 86400) return Math.round(sec / 3600) + 'h ago';
+      return Math.round(sec / 86400) + 'd ago';
+    } catch (_) { return ''; }
+  }
+  async function getJSON(url) {
+    try {
+      const r = await fetch(url, { cache: 'no-store' });
+      if (!r.ok) return null;
+      return await r.json();
+    } catch (_) { return null; }
+  }
+  function setBadge(id, kind, label) {
+    const b = document.getElementById(id);
+    if (!b) return;
+    b.className = 'badge ' + (kind || '');
+    b.querySelector('.lbl').textContent = label;
+  }
+  function setStepKind(stepId, kind) {
+    const el = document.getElementById('step' + stepId);
+    el.classList.remove('is-done','is-running','is-failed','is-active');
+    if (kind) el.classList.add('is-' + kind);
+  }
+
+  // ── Skip toggle (UI-only — no backend state for "user said skip") ──
+  let skipEnhance = false;
+  try { skipEnhance = localStorage.getItem('h2l-skip-enhance') === '1'; } catch (_) {}
+  const skipBtn = document.getElementById('s2-skip');
+  function reflectSkipBtn() {
+    skipBtn.textContent = skipEnhance ? '✓ Skipped (click to unskip)' : "I'll skip this";
+  }
+  skipBtn.addEventListener('click', () => {
+    skipEnhance = !skipEnhance;
+    try { localStorage.setItem('h2l-skip-enhance', skipEnhance ? '1' : '0'); } catch (_) {}
+    reflectSkipBtn();
+    refresh();
+  });
+  reflectSkipBtn();
+
+  // ── Step 1 — recorder ──────────────────────────────────────────────
+  function renderRecorder(doc) {
+    const st = (doc && doc.state) || {};
+    const status = st.status || 'idle';
+    const stats  = st.stats  || {};
+    const conv   = st.convert|| {};
+
+    let kind = '', stepKind = '';
+    let lbl = 'Not started';
+    if (status === 'recording')  { kind = 'running'; lbl = 'Recording…'; stepKind = 'running'; }
+    else if (status === 'converting') { kind = 'running'; lbl = 'Converting…'; stepKind = 'running'; }
+    else if (status === 'finished' && conv.ok) { kind = 'ok';     lbl = 'Ready';    stepKind = 'done'; }
+    else if (status === 'finished')            { kind = 'warn';   lbl = 'No script'; stepKind = 'failed'; }
+    else if (status === 'failed')              { kind = 'err';    lbl = 'Failed';   stepKind = 'failed'; }
+    else if (status === 'cancelled')           { kind = 'warn';   lbl = 'Cancelled'; }
+    setBadge('s1-badge', kind, lbl);
+    setStepKind(1, stepKind);
+
+    let info = 'No recording yet.';
+    if (stats.captured_requests > 0 || conv.ok) {
+      const bits = [];
+      if (conv.ok) {
+        bits.push(`<strong>${fmt(conv.request_count)}</strong> steps in script`);
+        const sm = conv.summary || {};
+        if (sm.total_entries)  bits.push(`${fmt(sm.total_entries)} HTTP requests captured`);
+        if (sm.static_skipped) bits.push(`${fmt(sm.static_skipped)} static dropped`);
+        const hosts = sm.kept_hosts || [];
+        if (hosts.length)      bits.push(`${hosts.length} host${hosts.length === 1 ? '' : 's'}`);
+        if (sm.has_iframes)    bits.push('includes iFrames');
+        if (conv.snapshots_count) bits.push(`${fmt(conv.snapshots_count)} snapshots`);
+      } else if (stats.captured_requests) {
+        bits.push(`${fmt(stats.captured_requests)} requests captured`);
+      }
+      if (st.ended_at) bits.push(relTime(st.ended_at));
+      info = bits.join(' &middot; ');
+    }
+    document.getElementById('s1-info').innerHTML = info;
+    document.getElementById('s1-send').disabled = !(status === 'finished' && conv.ok);
+    return (status === 'finished' && conv.ok);
+  }
+
+  // ── Step 2 — correlation / enhance ─────────────────────────────────
+  // Reads from THREE sources now (in precedence order):
+  //   1. The agent's ``enhance`` node (auto-correlate, propose-only) —
+  //      populated as soon as you click Run.
+  //   2. The standalone ``/tools/loadrunner`` stages — populated when
+  //      you manually upload+correlate.
+  //   3. The recorder's last successful conversion — used to render a
+  //      "Imported from recorder, ready to enhance" preview the moment
+  //      the user arrives from /tools/lr-recorder via "Send to LR
+  //      Agent". Without this the user lands on Step 2 and sees "No
+  //      correlation run yet" with no proof the 215 requests they
+  //      captured actually made it across.
+  function renderCorrelator(doc, agentDoc, recDoc) {
+    // First, try the agent's enhance node.
+    const enhanceNode = ((agentDoc && agentDoc.state && agentDoc.state.nodes) || {}).enhance || {};
+    const enStatus = enhanceNode.status;
+    const enDetails = enhanceNode.details || {};
+
+    if (enStatus && enStatus !== 'pending') {
+      let kind = '', stepKind = '', lbl = '';
+      if (enStatus === 'running')     { kind = 'warn'; lbl = 'Analysing…'; stepKind = ''; }
+      else if (enStatus === 'ok') {
+        const cnt = enDetails.candidate_count;
+        if (enDetails.auto_applied) {
+          // Auto-apply succeeded — the script was rewritten before
+          // the next nodes ran, so we treat this as "Ready" (done)
+          // even with candidates: there's nothing left to review.
+          kind = 'ok'; stepKind = 'done';
+          lbl  = `Auto-applied ${enDetails.applied_count || 0}/${cnt || 0}`;
+        } else if (cnt > 0) {
+          kind = 'warn'; stepKind = '';
+          lbl  = `${cnt} candidate${cnt === 1 ? '' : 's'} — review`;
+        } else {
+          kind = 'ok'; stepKind = 'done';
+          lbl = 'No dynamic values';
+        }
+      } else if (enStatus === 'skipped') { kind = ''; lbl = 'Skipped'; stepKind = ''; }
+      else if (enStatus === 'error')     { kind = 'err'; lbl = 'Failed'; stepKind = 'err'; }
+      setBadge('s2-badge', kind, lbl);
+      setStepKind(2, stepKind);
+
+      const info = document.getElementById('s2-info');
+      if (enStatus === 'ok' && enDetails.auto_applied) {
+        const kinds = enDetails.applied_kinds || {};
+        const kindStr = Object.entries(kinds)
+          .map(([k, v]) => `${k}\u00d7${v}`).join(', ');
+        info.innerHTML =
+          `<strong>Auto-applied ${enDetails.applied_count || 0}</strong> of ${enDetails.candidate_count || 0} candidate(s) ` +
+          `(<code>${escapeHtml(enDetails.apply_mode || 'auto')}</code>): ` +
+          `${enDetails.insert_count || 0} <code>web_reg_save_param</code> inserts, ` +
+          `${enDetails.replacement_count || 0} literal replacement(s)` +
+          (kindStr ? ` &mdash; ${escapeHtml(kindStr)}` : '') +
+          `. Pipeline now uses <code>Action_correlated.c</code>.`;
+      } else if (enStatus === 'ok' && enDetails.auto_apply_error) {
+        info.innerHTML =
+          `<strong>Auto-apply skipped</strong> &mdash; using original script. ` +
+          `Reason: ${escapeHtml(enDetails.auto_apply_error)} ` +
+          `<a href="/tools/loadrunner" target="_blank">Open correlator to apply manually</a>.`;
+      } else if (enStatus === 'ok' && enDetails.candidate_count > 0) {
+        const byKind = enDetails.by_kind || {};
+        const kindStr = Object.entries(byKind)
+          .map(([k, v]) => `${k}:${v}`).join(', ');
+        info.innerHTML =
+          `Agent found <strong>${enDetails.candidate_count}</strong> correlation candidate(s)` +
+          (kindStr ? ` (${escapeHtml(kindStr)})` : '') +
+          `. <a href="/tools/loadrunner" target="_blank">Review &amp; apply</a> before the next run, ` +
+          `or pick an auto-apply mode above and re-run.`;
+      } else {
+        info.textContent = enhanceNode.message || 'Enhance ran.';
+      }
+      // "Ready" only when no candidates need review (or 0 found, or
+      // auto-apply already closed the loop).
+      return (enStatus === 'ok' &&
+                ((enDetails.candidate_count || 0) === 0 || enDetails.auto_applied))
+          || enStatus === 'skipped';
+    }
+
+    // Fallback to the standalone correlator's stages.
+    const stages = (doc && doc.stages) || {};
+    const order  = ['upload','filter','snapshots','candidates','export'];
+    const done = order.filter(s => (stages[s] || {}).status === 'ok').length;
+    const total = order.length;
+    let any = order.some(s => stages[s] && stages[s].status);
+
+    let kind = '', stepKind = '', lbl = 'Not started';
+    if (skipEnhance)              { kind = '';     lbl = 'Skipped';    stepKind = ''; }
+    else if (done === total)      { kind = 'ok';   lbl = 'Ready';      stepKind = 'done'; }
+    else if (any && done > 0)     { kind = 'warn'; lbl = `${done}/${total} stages`; stepKind = ''; }
+    setBadge('s2-badge', kind, lbl);
+    setStepKind(2, stepKind);
+
+    if (skipEnhance) {
+      document.getElementById('s2-info').textContent = 'Skipped. Step 3 will use the recorded script as-is.';
+    } else if (any) {
+      document.getElementById('s2-info').innerHTML =
+        `<strong>${done} of ${total}</strong> correlation stages complete.`;
+    } else {
+      // Nothing has run yet. Show the "imported from recorder" preview
+      // when the user arrived from a fresh recorder hand-off so they
+      // can verify what got loaded.
+      const recSt   = (recDoc && recDoc.state) || {};
+      const recConv = recSt.convert || {};
+      const recSum  = recConv.summary || {};
+      const agSt    = (agentDoc && agentDoc.state) || {};
+      const agIn    = agSt.inputs || {};
+      const handedOff = recConv.ok &&
+        (agIn.script_source === 'uploaded' || agIn.script_source === 'recorded');
+
+      if (handedOff) {
+        const bits = [];
+        if (recConv.request_count)    bits.push(`<strong>${fmt(recConv.request_count)}</strong> requests`);
+        if (recConv.snapshots_count)  bits.push(`${fmt(recConv.snapshots_count)} snapshots`);
+        if (recSum.total_entries)     bits.push(`${fmt(recSum.total_entries)} HAR entries`);
+        const hosts = recSum.kept_hosts || [];
+        if (hosts.length)             bits.push(`${hosts.length} host${hosts.length === 1 ? '' : 's'}`);
+        const name = escapeHtml(agIn.uploaded_script_name || 'recorded_script.zip');
+        // Reflect "ready" badge so the user gets visual confirmation
+        // that the hand-off is healthy even before enhance runs.
+        setBadge('s2-badge', 'ok', 'Script imported');
+        document.getElementById('s2-info').innerHTML =
+          `<strong>Imported from recorder &mdash;</strong> <code>${name}</code>` +
+          (bits.length ? ` &middot; ${bits.join(' &middot; ')}` : '') +
+          `. Pick an apply mode above, then click <strong>Run pipeline</strong> below to enhance.`;
+      } else {
+        document.getElementById('s2-info').textContent =
+          'No correlation run yet — the agent will auto-analyse when you click Run.';
+      }
+    }
+    return skipEnhance || done === total;
+  }
+
+  // ── Steps 3/4/5 — the agent ───────────────────────────────────────
+  function nodeStatus(state, nid) {
+    const t = (state.trace || []);
+    for (let i = t.length - 1; i >= 0; i--) {
+      const e = t[i];
+      if (e && e.node === nid) return e;
+    }
+    return null;
+  }
+
+  function renderAgent(doc, lrrDoc) {
+    const st = (doc && doc.state) || {};
+    const trace = st.trace || [];
+    const nodes = st.nodes || {};
+    const running = !!(doc && doc.running);
+    const verdict = st.verdict || {};
+
+    // Cross-engine fallback: when the user generates a report
+    // directly from the Runner page (``/lrr/report``) instead of
+    // running the full pipeline, the agent's ``report`` and
+    // ``verdict`` nodes never run, so ``nodes.report.status`` stays
+    // empty and Step 5 stays "Not started" forever — even though
+    // there's a perfectly good report on disk. We surface the runner
+    // state here so a manually-generated report still reflects on
+    // the Pipeline view.
+    //
+    // Detection: a report is considered "real" if either
+    //   (a) ``report.html_path`` AND ``report.generated_at`` are set
+    //       (the canonical case — every code path that writes a
+    //       report sets both), OR
+    //   (b) ``report.metrics`` carries actual data (some older runs
+    //       set metrics without timestamps).
+    // We require the execute step to have finished so we don't
+    // promote a stale report from a wiped-then-restarted run.
+    const lrrState = (lrrDoc && lrrDoc.state) || lrrDoc || {};
+    const runnerReport = lrrState.report || {};
+    const runnerStages = lrrState.stages || {};
+
+    // Pre-bug: ``runnerHasReport`` was a yes-no based purely on
+    // "does a report.html exist". That meant a yesterday's report
+    // sitting in outputs/ would light up Step 5 today even though
+    // today's run was cancelled mid-execute. We now also check that
+    // the report's timestamp is at-or-after the current run's
+    // execute.started_at — a report older than the run that
+    // produced it can't possibly belong to this pipeline pass.
+    const _runnerExec = lrrState.execution || {};
+    const _curRunStartedAt = Date.parse(_runnerExec.started_at || '') || 0;
+    const _reportTs =
+        Date.parse((runnerReport.generated_at || runnerStages.report?.ts || '')) || 0;
+    const reportIsFresh = (
+      _curRunStartedAt === 0   // no current run to compare to
+      || _reportTs === 0       // report timestamp absent → trust legacy path
+      || _reportTs >= _curRunStartedAt
+    );
+    const runnerHasReport = reportIsFresh && !!(
+      (runnerReport.html_path && runnerReport.generated_at) ||
+      (runnerReport.metrics &&
+       (runnerReport.metrics.transactions ||
+        runnerReport.metrics.passed != null))
+    );
+    // Same staleness guard for the "execute looked OK" fallback
+    // that drives Step 4's auto-light-up. Without this a wiped
+    // run's stale ``stages.execute.status='ok'`` could promote
+    // Step 4 to Done while the agent's execute node was actually
+    // cancelled this pass.
+    const runnerExecuteOk = reportIsFresh && (
+      (runnerStages.execute || {}).status === 'ok' ||
+      (runnerStages.report  || {}).status === 'ok'
+    );
+    const runnerReportMetrics = runnerReport.metrics || null;
+
+    // ── Status mapping ──────────────────────────────────────────────
+    //
+    // Earlier this map only knew about ``ok / running / error``, so any
+    // other status (``cancelled``, ``skipped``, ``blocked``, ``pending``)
+    // collapsed into an empty string and the badge said "Not started" —
+    // a lie. The most painful case: a run that was halted by Full Reset
+    // (status = "cancelled") rendered as if the step had never started,
+    // even though the test had been live for a minute and produced
+    // transactions. The user then thinks "the run didn't even start"
+    // when in fact it was killed mid-way.
+    //
+    // We now map every status the runner / agent actually emits, and
+    // ``applyTo`` picks the most-informative aggregate label for a
+    // multi-node step (anyErr → Failed, anyRunning → Running, anyCanc
+    // → Cancelled, …). ``Not started`` is reserved exclusively for
+    // ``status === 'pending'`` which is what the agent writes when a
+    // node truly has not been entered yet.
+    function nodeKind(nid) {
+      const n = nodes[nid] || {};
+      switch (n.status) {
+        case 'ok':         return 'ok';
+        case 'running':    return 'running';
+        case 'error':      return 'err';
+        case 'cancelled':  return 'cancelled';
+        case 'skipped':    return 'skipped';
+        case 'blocked':    return 'blocked';
+        case 'pending':    return 'pending';
+        default:           return '';
+      }
+    }
+    function nodeLabel(nid) {
+      switch (nodeKind(nid)) {
+        case 'ok':         return 'Done';
+        case 'running':    return 'Running…';
+        case 'err':        return 'Failed';
+        case 'cancelled':  return 'Cancelled';
+        case 'skipped':    return 'Skipped';
+        case 'blocked':    return 'Blocked';
+        default:           return 'Not started';
+      }
+    }
+    // CSS class for the badge background colour — matches one of the
+    // .badge.<kind> rules already defined in the page <style>:
+    //   ok       → green   (ok-soft / ok)
+    //   running  → blue    (accent-soft / accent), pulsing dot
+    //   err      → red     (err-soft / err)
+    //   cancel.  → amber   (warn-soft / warn) — same treatment as
+    //                       skipped/blocked: not a failure, but
+    //                       definitely not "Done" either.
+    function badgeClass(kind) {
+      if (kind === 'ok' || kind === 'running' || kind === 'err') return kind;
+      if (kind === 'cancelled' || kind === 'skipped' || kind === 'blocked') return 'warn';
+      return '';
+    }
+    function applyTo(stepId, nodeIds) {
+      // A multi-node step (e.g. execute = validate+execute) is "ok" only
+      // when ALL its nodes are ok; "running" if ANY node is currently
+      // running; "cancelled" / "skipped" / "blocked" surfaces too so a
+      // step that was halted mid-run shows "Cancelled" instead of the
+      // misleading "Not started".
+      let anyRunning = false, anyErr = false, anyCanc = false;
+      let anySkipped = false, anyBlocked = false;
+      let allOk = true, allPending = true;
+      for (const nid of nodeIds) {
+        const k = nodeKind(nid);
+        if (k === 'running')        anyRunning = true;
+        else if (k === 'err')       anyErr = true;
+        else if (k === 'cancelled') anyCanc = true;
+        else if (k === 'skipped')   anySkipped = true;
+        else if (k === 'blocked')   anyBlocked = true;
+        if (k !== 'ok')      allOk      = false;
+        if (k !== 'pending' && k !== '') allPending = false;
+      }
+      // Order matters: a Failed wins over a Cancelled (a single bad
+      // node should dominate); a Running wins over Cancelled (still
+      // in flight); Cancelled wins over Skipped (you halted on
+      // purpose); Skipped wins over Blocked (intentional vs waiting).
+      let kind = '', stepKind = '', label = 'Not started';
+      if (anyErr)            { kind = 'err';        stepKind = 'failed';    label = 'Failed';    }
+      else if (anyRunning)   { kind = 'running';    stepKind = 'running';   label = 'Running…';  }
+      else if (allOk)        { kind = 'ok';         stepKind = 'done';      label = 'Done';      }
+      else if (anyCanc)      { kind = 'cancelled';  stepKind = 'cancelled'; label = 'Cancelled'; }
+      else if (anySkipped)   { kind = 'skipped';    stepKind = 'skipped';   label = 'Skipped';   }
+      else if (anyBlocked)   { kind = 'blocked';    stepKind = 'blocked';   label = 'Blocked';   }
+      // else (allPending) → defaults: kind='', label='Not started'
+      setBadge('s' + stepId + '-badge', badgeClass(kind), label);
+      setStepKind(stepId, stepKind);
+      return allOk;
+    }
+
+    // Step 3 = scenario node
+    const s3done = applyTo(3, ['scenario']);
+    // Step 4 = validate + execute. When the user runs Execute
+    // directly from the Runner page (no agent involved), the
+    // agent's ``execute`` node also never runs — fall through to
+    // the runner's ``stages.execute.status`` so Step 4 lights up.
+    let s4done = applyTo(4, ['validate', 'execute']);
+    if (!s4done && runnerExecuteOk) {
+      setBadge('s4-badge', 'ok', 'Done');
+      setStepKind(4, 'done');
+      s4done = true;
+    }
+    // Step 5 = report + verdict. As above: when the user clicks
+    // "Generate report" on the Runner page, the agent's report
+    // node never fires. Reflect the on-disk report so the Pipeline
+    // view doesn't stay stuck on "Not started".
+    let s5done = applyTo(5, ['report', 'verdict']);
+    if (!s5done && runnerHasReport) {
+      setBadge('s5-badge', 'ok', 'Done');
+      setStepKind(5, 'done');
+      s5done = true;
+    }
+
+    // Buttons
+    document.getElementById('runBtn').disabled    = running;
+    document.getElementById('cancelBtn').disabled = !running;
+    document.getElementById('reportBtn').disabled = !s5done;
+
+    // Info text for steps 3/4/5
+    const scen = nodes.scenario || {};
+    document.getElementById('s3-info').innerHTML = scen.message
+      ? `<strong>Scenario:</strong> ${scen.message}` : '';
+
+    const exec = nodes.execute || {};
+    document.getElementById('s4-info').innerHTML = exec.message
+      ? `<strong>Execute:</strong> ${exec.message}`
+      : 'Starts automatically after step 3.';
+
+    // Verdict rendering. The agent's verdict node writes the structured
+    // result to ``state.verdict`` with shape ``{verdict, score,
+    // headline, findings, next_test, model, elapsed_ms,
+    // tokens_per_sec}``. Earlier this block was reading
+    // ``verdict.summary`` (a non-existent field), so a successful
+    // verdict surfaced as "Verdict: PASS — " with an empty body and
+    // users assumed Ollama hadn't run. Now we render a compact inline
+    // card matching the Agent page's verdictWrap.
+    const verdictNode    = nodes.verdict || {};
+    const verdictRunning = verdictNode.status === 'running';
+    const verdictSkipped = verdictNode.status === 'skipped';
+    const verdictReady   = !!(verdict && (verdict.verdict || verdict.headline));
+
+    let analyzeInfo = '';
+    if (verdictRunning && !verdictReady) {
+      // Cold-start of a 7B local model can take 60-180s. Show an
+      // explicit "asking Ollama" hint instead of a stale empty
+      // message.
+      const subMsg = verdictNode.message ||
+        'Local Ollama may take a minute on first call.';
+      analyzeInfo =
+        `<div style="display:flex;align-items:center;gap:8px">
+           <span class="spinner" aria-hidden="true"></span>
+           <strong>Asking Ollama for a verdict…</strong>
+         </div>
+         <div style="margin-top:4px; font-size:12px; opacity:.85">
+           ${escapeHtml(subMsg)}
+         </div>`;
+    } else if (verdictReady) {
+      const v    = verdict.verdict || '';
+      const kind = v === 'pass' ? 'ok' : v === 'fail' ? 'err' : 'warn';
+      const colorVar = kind === 'ok' ? 'ok' : kind === 'err' ? 'err' : 'warn';
+      const score    = (verdict.score != null) ? `${verdict.score}/100` : '';
+      const headline = verdict.headline || '';
+      const findings = Array.isArray(verdict.findings) ? verdict.findings : [];
+      const meta = [];
+      if (verdict.model)          meta.push(`model: <code>${escapeHtml(verdict.model)}</code>`);
+      if (verdict.elapsed_ms)     meta.push(`${(verdict.elapsed_ms / 1000).toFixed(1)}s`);
+      if (verdict.tokens_per_sec) meta.push(`${verdict.tokens_per_sec} tok/s`);
+
+      analyzeInfo =
+        `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+           <strong>Verdict:</strong>
+           ${v ? `<span style="padding:2px 8px;border-radius:10px;font-weight:600;
+                                font-size:12px;letter-spacing:.04em;
+                                background:var(--${colorVar}-bg, #eef);
+                                color:var(--${colorVar}, #36a)">${v.toUpperCase()}</span>` : ''}
+           ${score ? `<span style="font-weight:700">${score}</span>` : ''}
+           <button type="button" id="rerunVerdictBtn"
+                   style="margin-left:auto;font-size:11px;padding:2px 8px;
+                          background:transparent;border:1px solid #ccc;
+                          border-radius:4px;cursor:pointer">
+             ↻ Re-run verdict
+           </button>
+         </div>
+         ${headline ? `<div style="margin-top:4px">${escapeHtml(headline)}</div>` : ''}
+         ${findings.length ? `<ul style="margin:6px 0 0 18px;font-size:12px;opacity:.9">${
+           findings.slice(0, 3).map(f => `<li>${escapeHtml(String(f))}</li>`).join('')
+         }</ul>` : ''}
+         ${meta.length ? `<div style="margin-top:6px;font-size:11px;color:#666">${meta.join(' · ')}</div>` : ''}`;
+    } else if (verdictSkipped) {
+      // Skipped because Ollama wasn't reachable / a model wasn't
+      // pulled / the call timed out. Surface the diagnostic the
+      // verdict node already put on ``nodes.verdict.message`` and
+      // give the user a one-click recovery.
+      const why = verdictNode.message || 'Ollama call did not produce a verdict.';
+      analyzeInfo =
+        `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+           <strong>Verdict skipped.</strong>
+           <button type="button" id="rerunVerdictBtn"
+                   style="margin-left:auto;font-size:11px;padding:2px 8px;
+                          background:transparent;border:1px solid #ccc;
+                          border-radius:4px;cursor:pointer">
+             ↻ Try again
+           </button>
+         </div>
+         <div style="margin-top:4px;font-size:12px;opacity:.9">
+           ${escapeHtml(why)}
+         </div>`;
+    } else if (s5done) {
+      analyzeInfo = 'Report generated. Verdict not produced (Ollama may be offline).';
+    } else {
+      analyzeInfo = 'Waiting for execution to finish.';
+    }
+
+    // Runner-side report metrics (from a manual /lrr/report click). We
+    // surface ONE-line totals — total elapsed, total pass, total fail
+    // — because per-vuser min/avg/max was confusing per the user's
+    // feedback. These come from stage4_report's ``metrics`` dict.
+    if (runnerReportMetrics && !m) {
+      const passed = Number(runnerReportMetrics.passed || 0);
+      const failed = Number(runnerReportMetrics.failed || 0);
+      const total  = passed + failed;
+      const elapsed = Number(runnerReportMetrics.total_elapsed_sec || 0);
+      const elapsedStr = elapsed >= 60
+        ? `${Math.floor(elapsed / 60)}m ${String(Math.round(elapsed % 60)).padStart(2, '0')}s`
+        : `${Math.round(elapsed)}s`;
+      const bits = [];
+      if (elapsed > 0)  bits.push(`elapsed <b>${elapsedStr}</b>`);
+      if (total > 0) {
+        const pf = failed > 0
+          ? `<span style="color:var(--err)">${passed} pass / ${failed} fail</span>`
+          : `<span style="color:var(--ok)">${passed} pass</span>`;
+        bits.push(`<b>${total}</b> tx (${pf})`);
+      }
+      if (bits.length) {
+        analyzeInfo += `<div style="margin-top:6px; font-size:12px; opacity:.92">${bits.join(' &middot; ')}</div>`;
+      }
+    }
+
+    // Append parsed report metrics if available. These come from
+    // tools/lr_runner/result_parser.py via the report node, so the
+    // pipeline page can show "12 iters · 100% pass · avg 245ms"
+    // alongside the verdict without the user opening report.html.
+    const rep = nodes.report || {};
+    const m = (rep.details && rep.details.metrics) || null;
+    if (m && m.ok) {
+      const t = m.totals  || {};
+      const s = m.summary || {};
+      const bits = [];
+      if (t.iterations_total > 0) {
+        const pf = t.iterations_failed > 0
+          ? `<span style="color:var(--err)">${t.iterations_passed} pass / ${t.iterations_failed} fail</span>`
+          : `<span style="color:var(--ok)">${t.iterations_passed} pass</span>`;
+        bits.push(`<b>${t.iterations_total}</b> iters (${pf})`);
+      }
+      if (t.avg_resp_time_sec != null) {
+        const avg = t.avg_resp_time_sec < 1
+          ? `${Math.round(t.avg_resp_time_sec * 1000)}ms`
+          : `${t.avg_resp_time_sec.toFixed(2)}s`;
+        bits.push(`avg <b>${avg}</b>`);
+      }
+      if (t.max_resp_time_sec != null) {
+        const mx = t.max_resp_time_sec < 1
+          ? `${Math.round(t.max_resp_time_sec * 1000)}ms`
+          : `${t.max_resp_time_sec.toFixed(2)}s`;
+        bits.push(`max <b>${mx}</b>`);
+      }
+      if (s.avg_hits_per_sec != null) {
+        bits.push(`<b>${s.avg_hits_per_sec.toFixed(1)}</b> hits/s`);
+      }
+      if (t.http_error_count > 0) {
+        bits.push(`<span style="color:var(--err)"><b>${t.http_error_count}</b> HTTP errors</span>`);
+      }
+      if (bits.length) {
+        analyzeInfo += `<div style="margin-top:6px; font-size:12px; opacity:.92">${bits.join(' &middot; ')}</div>`;
+      }
+    }
+
+    document.getElementById('s5-info').innerHTML = analyzeInfo;
+
+    // Wire the "Re-run verdict" button if it's present in the
+    // freshly-rendered HTML. We attach the listener AFTER innerHTML
+    // is set because the button is part of the dynamic markup;
+    // .replaceWith on every refresh keeps a single live handler and
+    // automatically discards stale ones from the previous render.
+    const rerunBtn = document.getElementById('rerunVerdictBtn');
+    if (rerunBtn) {
+      rerunBtn.addEventListener('click', _onRerunVerdictClick,
+                                { once: true });
+    }
+
+    return { s3done, s4done, s5done };
+  }
+
+  async function _onRerunVerdictClick(ev) {
+    const btn = ev.currentTarget;
+    if (!btn) return;
+    const original = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '↻ Asking Ollama…';
+    try {
+      const r = await fetch('/agent/rerun_verdict', { method: 'POST' });
+      const doc = await r.json();
+      if (!doc.ok) {
+        // Surface the backend error inline next to the button — the
+        // most common cause is "Agent currently running" (409) or
+        // "no completed report" (409).
+        _showPipelineError('Re-run verdict failed.',
+                           doc.error || 'No detail returned by /agent/rerun_verdict.');
+      }
+    } catch (e) {
+      _showPipelineError('Re-run verdict failed (network error).',
+                         String(e));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = original;
+      // Force a state refresh so the new verdict (or new "skipped"
+      // diagnostic) lands on the Pipeline page without waiting for
+      // the next 3s tick.
+      refresh();
+    }
+  }
+
+  // ── Step-4 live monitor ────────────────────────────────────────────
+  // Same data + classification rules as the monitor on /tools/lr-runner;
+  // we duplicate the small render function rather than share via a
+  // module so each page can be opened/served standalone with no
+  // dependency graph between static files.
+  function _formatElapsedShort(sec) {
+    if (sec < 60) return `${sec}s`;
+    const m = Math.floor(sec / 60), s = sec % 60;
+    if (m < 60) return `${m}m ${String(s).padStart(2, '0')}s`;
+    const h = Math.floor(m / 60);
+    return `${h}h ${String(m % 60).padStart(2, '0')}m`;
+  }
+
+  // Cached so the smooth-elapsed ticker (set up below) can reuse the
+  // last-known started_at / ended_at without re-fetching state.
+  // started_at is captured ONCE per run when execute begins; ended_at
+  // is set by stage3_execute._poll_headless when ALL vusers are done.
+  // The ticker stops as soon as we observe a non-empty ended_at so we
+  // never show wall-clock time past the actual run end.
+  const _s4ElapsedState = {
+    startMs: 0,
+    endMs: 0,           // 0 = run still in progress, fall back to Date.now()
+    runId: null,
+  };
+
+  function _renderS4Elapsed() {
+    const el = document.getElementById('s4-em-elapsed');
+    if (!el) return;
+    const s = _s4ElapsedState;
+    if (!s.startMs) { el.textContent = '—'; return; }
+    const end = s.endMs || Date.now();
+    const sec = Math.max(0, Math.round((end - s.startMs) / 1000));
+    el.textContent = _formatElapsedShort(sec);
+  }
+
+  function renderStep4Monitor(lrrState) {
+    const ex = (lrrState && lrrState.execution) || {};
+    const wrap = document.getElementById('s4-monitor');
+    if (!wrap) return;
+    if (!ex.run_id) { wrap.style.display = 'none'; return; }
+    wrap.style.display = '';
+
+    const planned = Number(ex.vusers_planned || 0);
+    const vusers  = Array.isArray(ex.vusers) ? ex.vusers : [];
+
+    // up      = vusers that have started_at populated (running OR finished)
+    //           — this is the metric that matters during ramp-up:
+    //           "8 of 10 vusers up" tells the user where ramp-up is
+    //           in real time, even before any vuser has completed.
+    // running = up && !ended (currently executing)
+    // done    = exited cleanly (exit_code 0 or null/undefined)
+    // errored = exited with non-zero exit_code
+    let up = 0, running = 0, done = 0, errored = 0;
+    vusers.forEach(v => {
+      const hasStart = !!v.started_at;
+      const hasEnd   = !!v.ended_at;
+      if (hasStart) up++;
+      if (hasStart && !hasEnd) {
+        running++;
+      } else if (hasEnd) {
+        const ec = v.exit_code;
+        if (ec === 0 || ec === null || ec === undefined) done++;
+        else errored++;
+      }
+    });
+
+    document.getElementById('s4-em-planned').textContent = planned || '—';
+    document.getElementById('s4-em-running').textContent = running;
+    document.getElementById('s4-em-done').textContent    = done;
+    document.getElementById('s4-em-errored').textContent = errored;
+
+    // ── Smooth elapsed ticker ────────────────────────────────────────
+    // Cache started_at / ended_at into module state and let the 1Hz
+    // ``setInterval(_renderS4Elapsed, 1000)`` below paint the timer.
+    // Without this the elapsed value only updated on the 3-second
+    // poll cycle, which made the timer feel "frozen" between polls
+    // (especially noticeable during a fast 30-second ramp-up).
+    // Once ``ended_at`` shows up in state we lock endMs to that
+    // value so the timer freezes at the real run duration instead
+    // of continuing to climb against wall-clock.
+    if (ex.run_id !== _s4ElapsedState.runId) {
+      _s4ElapsedState.runId = ex.run_id;
+      _s4ElapsedState.startMs = ex.started_at ? Date.parse(ex.started_at) : 0;
+      _s4ElapsedState.endMs   = 0;
+    }
+    if (ex.ended_at && !_s4ElapsedState.endMs) {
+      _s4ElapsedState.endMs = Date.parse(ex.ended_at);
+    }
+    _renderS4Elapsed();
+
+    const completed = done + errored;
+    const pct = planned > 0 ? Math.round((completed / planned) * 100) : 0;
+    document.getElementById('s4-em-progress-fill').style.width = pct + '%';
+    document.getElementById('s4-em-progress-label').textContent =
+      `${completed} / ${planned} vuser${planned === 1 ? '' : 's'} complete`;
+    document.getElementById('s4-em-progress-pct').textContent = pct + '%';
+
+    // ── Progressive phase indicator (replaces the chip strip) ────────
+    // Picks one of five phases based on the run shape, then renders
+    // a single-line summary instead of N coloured chips:
+    //
+    //   ramping  : up < planned (still spawning vusers)
+    //   steady   : up == planned, no completions yet, no errors
+    //   cooldown : some completed, some still running
+    //   done     : all done, zero errors
+    //   error    : any errored (overrides done so the user notices)
+    //
+    // The text is "X of Y vusers up · M complete · K errored" — same
+    // information as the chip strip but readable at any vuser count
+    // and without horizontal-space cost.
+    const phaseEl = document.getElementById('s4-em-phase');
+    if (phaseEl) {
+      let phase = 'ramping';
+      let label = 'Spawning vusers';
+      if (errored > 0 && completed === planned && planned > 0) {
+        phase = 'error'; label = 'Run finished with errors';
+      } else if (planned > 0 && completed === planned) {
+        phase = 'done'; label = 'Run complete';
+      } else if (planned > 0 && up >= planned && completed === 0) {
+        phase = 'steady'; label = 'All vusers running';
+      } else if (planned > 0 && up >= planned && completed > 0) {
+        phase = 'cooldown'; label = 'Vusers finishing';
+      } else if (planned > 0 && up < planned) {
+        phase = 'ramping';
+        label = up === 0 ? 'Spawning vusers' : 'Ramping up';
+      }
+      phaseEl.className = 'exec-phase is-' + phase;
+      phaseEl.innerHTML =
+        '<span class="dot" aria-hidden="true"></span>' +
+        '<span class="pieces">' +
+          '<span class="piece"><strong>' + escapeHtml(label) + '</strong></span>' +
+          '<span class="sep">·</span>' +
+          '<span class="piece up">' +
+            '<span class="piece-num">' + up + ' of ' + (planned || '—') + '</span>' +
+            ' vusers up' +
+          '</span>' +
+          '<span class="sep">·</span>' +
+          '<span class="piece">' +
+            '<span class="piece-num">' + done + '</span>' +
+            ' complete' +
+          '</span>' +
+          (errored > 0
+            ? '<span class="sep">·</span>' +
+              '<span class="piece errored">' +
+                '<span class="piece-num">' + errored + '</span>' +
+                ' errored' +
+              '</span>'
+            : '') +
+        '</span>';
+    }
+
+    // ── Live transaction panel ───────────────────────────────────────
+    // Backed by ex.live_tx populated in stage3_execute._update_live_tx.
+    // Hidden until the first transaction has been observed so we
+    // don't flash an empty "0 TPS, 0 transactions" panel during
+    // the first ~5s of the run before mdrv emits its first event.
+    const liveTx = ex.live_tx || {};
+    const txTotal = Number(liveTx.total || 0);
+    const livePanel = document.getElementById('s4-em-livetx');
+    if (livePanel) {
+      if (txTotal === 0) {
+        livePanel.style.display = 'none';
+      } else {
+        livePanel.style.display = '';
+        const tpsEl = document.getElementById('s4-em-tps');
+        const totEl = document.getElementById('s4-em-tx-total');
+        if (tpsEl) tpsEl.textContent = (liveTx.tps || 0).toFixed
+                                          ? liveTx.tps.toFixed(2)
+                                          : liveTx.tps;
+        if (totEl) totEl.textContent = txTotal.toLocaleString();
+
+        // Top 5 transactions in step order — same numeric T<N>_
+        // sort as the Runner page's "Step order" mode and the final
+        // stage4 report. Picking step order over count-desc here
+        // keeps the Pipeline overview readable as a timeline; the
+        // user can switch to count-desc on the Runner page if they
+        // need to triage hot spots.
+        const byName = liveTx.by_name || {};
+        const rows = Object.keys(byName).map(name => ({
+          name,
+          count: Number((byName[name] || {}).count || 0),
+          last:  Number((byName[name] || {}).last_dur || 0),
+          fail:  Number((byName[name] || {}).fail || 0),
+        }));
+        const _RE_TX = /^T(\d+)[_\W]/;
+        const _idx = n => n === 'T_base_nav' ? -1
+                          : (_RE_TX.exec(String(n || '')) || [, null])[1] === null
+                              ? null
+                              : parseInt(_RE_TX.exec(n)[1], 10);
+        rows.sort((a, b) => {
+          const ia = _idx(a.name), ib = _idx(b.name);
+          if (ia !== null && ib !== null) return ia - ib;
+          if (ia !== null) return -1;
+          if (ib !== null) return 1;
+          return a.name.localeCompare(b.name);
+        });
+        const top = rows.slice(0, 5);
+        const ul = document.getElementById('s4-em-tx-top');
+        if (ul) {
+          ul.innerHTML = top.map(r =>
+            '<li class="' + (r.fail > 0 ? 'tx-fail' : '') + '">' +
+              '<span class="tx-name" title="' + escapeHtml(r.name) + '">' +
+                escapeHtml(r.name) +
+              '</span>' +
+              '<span class="tx-count">' + r.count + (r.fail > 0
+                  ? ' <span style="color:var(--err)">(' + r.fail + ' fail)</span>'
+                  : '') + '</span>' +
+              '<span class="tx-dur">' + r.last.toFixed(2) + 's</span>' +
+            '</li>'
+          ).join('');
+        }
+      }
+    }
+
+    const runStat = wrap.querySelector('.exec-stat-running');
+    if (runStat) runStat.classList.toggle('is-active', running > 0);
+  }
+
+  // 1Hz local ticker for the elapsed display so it never appears
+  // "frozen" between the 3-second state polls. Started once at
+  // module load — stays cheap since _renderS4Elapsed is a single
+  // textContent assignment, no DOM thrash.
+  setInterval(_renderS4Elapsed, 1000);
+
+  // ── Aggregate refresh ─────────────────────────────────────────────
+  // ── Tier 2.1: poll backpressure ───────────────────────────────────
+  // Without this guard the 3-second setInterval below would happily
+  // fire a new ``refresh()`` every tick even if the previous fetch
+  // hadn't returned yet — under a slow network or a server that's
+  // temporarily busy (e.g. Stage 4 verdict LLM call) this stacks
+  // dozens of in-flight calls and queues their state-merge
+  // continuations. The browser eventually falls behind, which the
+  // user perceives as "the UI froze" or "the polling stopped".
+  //
+  // Two behaviours:
+  //   * ``_refreshInFlight`` debounces — a tick that lands while
+  //     the previous fetch is still pending becomes a no-op rather
+  //     than starting another fetch.
+  //   * ``document.visibilityState !== 'visible'`` short-circuits
+  //     the whole tick when the tab is in the background. We resume
+  //     on ``visibilitychange`` (see the listener below).
+  let _refreshInFlight = false;
+  async function refresh() {
+    if (_refreshInFlight) return;             // backpressure
+    if (typeof document !== 'undefined' &&
+        document.visibilityState === 'hidden') {
+      return;                                 // tab is backgrounded
+    }
+    _refreshInFlight = true;
+    try {
+      await _refreshOnce();
+    } finally {
+      _refreshInFlight = false;
+    }
+  }
+
+  async function _refreshOnce() {
+    const [recDoc, lrDoc, agentDoc, lrrDoc] = await Promise.all([
+      getJSON('/rec/state'),
+      getJSON('/lr/state'),
+      getJSON('/agent/state'),
+      // /lrr/state is small and the monitor needs the per-vuser
+      // breakdown the agent's coarse summary doesn't expose.
+      getJSON('/lrr/state').catch(() => ({})),
+    ]);
+
+    const s1 = renderRecorder(recDoc);
+    const s2 = renderCorrelator(lrDoc, agentDoc, recDoc);
+    // Pass the runner state into renderAgent so the "Analyze" badge can
+    // reflect the runner's report.html when the user generated it
+    // directly from the Runner page (i.e. without driving the full
+    // agent pipeline). Otherwise the Pipeline body would say
+    // "Not started · Waiting for execution to finish" forever even
+    // though a report is sitting on disk.
+    const a  = renderAgent(agentDoc, lrrDoc);
+    renderStep4Monitor(lrrDoc && lrrDoc.state ? lrrDoc.state : lrrDoc);
+
+    const flags = [s1, s2, a.s3done, a.s4done, a.s5done];
+    const done = flags.filter(Boolean).length;
+    document.getElementById('progLabel').textContent = `${done} of 5 complete`;
+    document.getElementById('progFill').style.width = `${(done/5) * 100}%`;
+
+    // Highlight the FIRST not-yet-done step so the user's eye lands on it.
+    document.querySelectorAll('.step').forEach((el, i) => {
+      el.classList.remove('is-active');
+      // Don't add is-active if the step already has a colored border state.
+      if (!flags[i] && !el.classList.contains('is-running') && !el.classList.contains('is-failed')) {
+        if (flags.slice(0, i).every(Boolean)) el.classList.add('is-active');
+      }
+    });
+  }
+
+  // ── Button wiring ─────────────────────────────────────────────────
+  document.getElementById('s1-send').addEventListener('click', async () => {
+    const r = await fetch('/rec/send_to_agent', { method: 'POST' });
+    const d = await r.json();
+    if (d.ok) {
+      // Land the user on Step 2 (Enhance) - the actual next step
+      // after a successful recording hand-off.
+      refresh();
+      _focusStep('step2');
+    } else {
+      // Show the integrity-guard diagnostics inline so a stale/clobbered
+      // bundle gets diagnosed up front, not on the correlator page.
+      const det = d.details || {};
+      const parts = [];
+      if (det.state_count  != null) parts.push(`state.request_count = ${det.state_count}`);
+      if (det.bundle_count != null) parts.push(`bundle has ${det.bundle_count} web_url/web_custom_request calls`);
+      if (det.bundle_lines != null) parts.push(`${det.bundle_lines} Action.c lines`);
+      if (det.zip_bytes    != null) parts.push(`zip is ${det.zip_bytes.toLocaleString()} bytes`);
+      const extra = parts.length ? ('\n\nDiagnostics:\n  - ' + parts.join('\n  - ')) : '';
+      alert((d.error || 'Failed to send recording.') + extra);
+    }
+  });
+
+  // ── Deep-link helpers ────────────────────────────────────────────────
+  // When another page (e.g. the recorder) sends the user here with a
+  // hash like ``#step2``, scroll the right card into view and pulse it
+  // briefly so the user immediately sees "here's what's next".
+  function _focusStep(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.classList.add('is-focused');
+    setTimeout(() => el.classList.remove('is-focused'), 2200);
+  }
+  if (location.hash && /^#step[1-5]$/.test(location.hash)) {
+    // Defer until after the first paint so the scroll lands cleanly.
+    setTimeout(() => _focusStep(location.hash.slice(1)), 60);
+  }
+
+  // Auto-pick the script source so the user doesn't have to bridge
+  // Step 1 → Step 2 manually:
+  //   1. If there's a fresh recording on disk → use it.
+  //   2. Else if the correlator has an export → use last_correlated.
+  //   3. Else fall back to "uploaded" and let the agent surface the
+  //      "you haven't uploaded anything" error.
+  async function autoPickScriptSource() {
+    let scriptSource = 'uploaded';
+    try {
+      const aDoc  = await fetch('/agent/state', { cache: 'no-store' }).then(r => r.json());
+      const rec   = aDoc.recorded_available || {};
+      const lrDoc = await fetch('/lr/state',    { cache: 'no-store' }).then(r => r.json());
+      const corrReady = !!(lrDoc && lrDoc.state &&
+                           lrDoc.state.correlated_script_available);
+      if (rec.present)        scriptSource = 'recorded';
+      else if (corrReady)     scriptSource = 'last_correlated';
+    } catch (e) { /* fall through to default */ }
+    return scriptSource;
+  }
+
+  // Single hand-off to /agent/start. Optional ``stopAfter`` short-
+  // circuits the pipeline so the user can review enhance proposals
+  // before committing to a full execute. ``includeScenario`` is false
+  // for the enhance-only path because scenario timing settings are
+  // irrelevant when we halt before execute.
+  //
+  // Error visibility: failures are surfaced INLINE in #s3-info (the
+  // "scenario" card's info row) AND as a non-blocking toast banner
+  // at the top of the page — NOT only as a browser alert(). The old
+  // alert-only path was invisible to anyone whose browser blocked
+  // popups, which is exactly the "click Run pipeline and nothing
+  // happens" failure mode the user reported.
+  async function startAgent({ stopAfter = null, includeScenario = true } = {}) {
+    const scriptSource = await autoPickScriptSource();
+    const applyModeSel = document.getElementById('f-apply-mode');
+    const applyMode    = (applyModeSel && applyModeSel.value) || 'propose';
+
+    // ── Pre-flight: refuse to even POST when we know upfront the
+    // agent's import_script will reject (e.g. ``script_source=
+    // 'uploaded'`` but no upload on disk). Lets us surface a clear
+    // "you need to record / enhance / upload first" message instead
+    // of "pipeline started → halted at import_script" 1 second
+    // later.
+    if (scriptSource === 'uploaded') {
+      let hasUpload = false;
+      try {
+        const ag = await fetch('/agent/state', { cache: 'no-store' }).then(r => r.json());
+        const up = (ag && ag.state && ag.state.inputs) || {};
+        hasUpload = !!up.uploaded_script_name;
+      } catch (_) {}
+      if (!hasUpload) {
+        _showPipelineError(
+          'No script available to run.',
+          'Record a flow in Step 1, or click "Last correlated" / upload a zip ' +
+          'under "Inputs" first. The pipeline needs a VuGen script to start.'
+        );
+        return false;
+      }
+    }
+
+    const body = {
+      script_source: scriptSource,
+      apply_mode:    applyMode,
+    };
+    if (includeScenario) {
+      // Helpers so missing/blank advanced fields fall back to sensible
+      // defaults rather than NaN'ing the int parser (which would
+      // hard-fail validation on the backend with a confusing
+      // "must be an integer" error).
+      function _int(id, fallback) {
+        const el = document.getElementById(id);
+        if (!el) return fallback;
+        const n = parseInt(el.value, 10);
+        return Number.isFinite(n) ? n : fallback;
+      }
+      function _str(id, fallback) {
+        const el = document.getElementById(id);
+        return (el && el.value ? String(el.value).trim() : '') || fallback;
+      }
+      // Tier 1.2: parse a *float* SLA threshold. Empty / NaN / 0 ⇒
+      // ``null`` so the backend treats that axis as "not set". (The
+      // backend `_validate_form` collapses null/empty into the same
+      // "no threshold" semantics — see stage1_scenario.py.)
+      function _slaNum(id) {
+        const el = document.getElementById(id);
+        if (!el || el.value === '' || el.value == null) return null;
+        const v = parseFloat(el.value);
+        if (!Number.isFinite(v) || v <= 0) return null;
+        return v;
+      }
+      // Build the SLA dict only with axes the user actually filled
+      // in; an axis the user left blank stays absent so the backend
+      // can detect "user didn't set this axis" cleanly.
+      const _sla = {};
+      const _slaP95 = _slaNum('f-sla-p95');
+      const _slaP99 = _slaNum('f-sla-p99');
+      const _slaAvg = _slaNum('f-sla-avg');
+      const _slaErr = _slaNum('f-sla-err');
+      if (_slaP95 !== null) _sla.p95_max_sec        = _slaP95;
+      if (_slaP99 !== null) _sla.p99_max_sec        = _slaP99;
+      if (_slaAvg !== null) _sla.avg_max_sec        = _slaAvg;
+      if (_slaErr !== null) _sla.error_rate_max_pct = _slaErr;
+      body.scenario = {
+        vusers:           _int('f-vusers',     5),
+        ramp_up_sec:      _int('f-ramp',       30),
+        duration_sec:     _int('f-duration',   60),
+        // Gap 5: advanced runtime fields. ALL are optional — the
+        // backend defaults (see lr_runner.shared.default_state) cover
+        // anything we don't send. We always include them so an
+        // explicit user change is never silently dropped.
+        ramp_down_sec:    _int('f-rampdown',   30),
+        pacing_sec:       _int('f-pacing',     1),
+        iterations:       _int('f-iterations', 1),
+        think_time_mode:  _str('f-thinktime',     'as_recorded'),
+        log_level:        _str('f-loglevel',      'brief'),
+        scenario_name:    _str('f-scenario-name', 'LRRunnerScenario'),
+        load_generator:   _str('f-load-gen',      'localhost'),
+        // ``execution_mode`` flows through the agent's execute node
+        // (see ``lr_agent/nodes/execute.py``) into the LR Runner state
+        // so stage3 picks the right backend (mdrv vs Wlrun.exe). The
+        // backend default is "headless"; we always send the explicit
+        // value so user changes can't be silently dropped.
+        execution_mode:   _str('f-execmode',      'headless'),
+      };
+      // Tier 1.2: SLA goes alongside the rest of the scenario. Only
+      // attached when at least one axis was filled in — otherwise
+      // we don't bother the backend with an empty dict.
+      if (Object.keys(_sla).length) {
+        body.scenario.sla = _sla;
+      }
+    }
+    if (stopAfter) body.stop_after = stopAfter;
+
+    // Clear any previous inline error before we attempt the new start
+    // so users don't see a stale message linger after a successful
+    // retry.
+    _clearPipelineError();
+
+    try {
+      console.log('[pipeline] /agent/start body=', body);
+      const r = await fetch('/agent/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const d = await r.json();
+      console.log('[pipeline] /agent/start response=', d);
+      if (!d.ok) {
+        _showPipelineError(
+          'Pipeline failed to start.',
+          d.error || 'No detail returned by /agent/start. Open the browser ' +
+          'devtools Network tab to see the raw response.'
+        );
+        return false;
+      }
+      refresh();
+      return true;
+    } catch (e) {
+      _showPipelineError('Pipeline failed to start (network error).',
+                         String(e));
+      return false;
+    }
+  }
+
+  // ── Inline error helpers ────────────────────────────────────────────
+  // Two surfaces:
+  //   * #s3-info  — text near the Run button so users see context.
+  //   * #pipelineErrorBanner — a sticky banner at the top so the
+  //                            error doesn't get scrolled out of
+  //                            view when the user is mid-page.
+  function _showPipelineError(headline, detail) {
+    const banner = document.getElementById('pipelineErrorBanner');
+    if (banner) {
+      banner.innerHTML =
+        '<strong>' + escapeHtml(headline) + '</strong> ' +
+        escapeHtml(detail || '') +
+        '<button type="button" id="pipelineErrorDismiss" ' +
+        'style="float:right; background:none; border:0; ' +
+        'font-size:18px; line-height:1; cursor:pointer; ' +
+        'color:inherit; margin-left:8px">&times;</button>';
+      banner.style.display = '';
+      const dismiss = document.getElementById('pipelineErrorDismiss');
+      if (dismiss) dismiss.addEventListener('click', _clearPipelineError);
+    }
+    const info = document.getElementById('s3-info');
+    if (info) {
+      info.innerHTML = '<span style="color:#b91c1c">' +
+        '<strong>' + escapeHtml(headline) + '</strong> ' +
+        escapeHtml(detail || '') + '</span>';
+    }
+  }
+  function _clearPipelineError() {
+    const banner = document.getElementById('pipelineErrorBanner');
+    if (banner) {
+      banner.style.display = 'none';
+      banner.innerHTML = '';
+    }
+  }
+
+  document.getElementById('runBtn').addEventListener('click', async () => {
+    // Visual click feedback so the user immediately knows the click
+    // registered — without this, a network round-trip of even 300 ms
+    // looks like "nothing happened".
+    const btn = document.getElementById('runBtn');
+    const original = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Starting pipeline...';
+    try {
+      await startAgent({ stopAfter: null, includeScenario: true });
+    } finally {
+      // Re-enable: if startAgent succeeded, the poll loop will
+      // disable again based on running=true. If it failed, the
+      // user can click again after fixing the script source.
+      btn.disabled = false;
+      btn.textContent = original;
+    }
+  });
+
+  document.getElementById('s2-run-enhance').addEventListener('click', async () => {
+    const btn = document.getElementById('s2-run-enhance');
+    const original = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Running enhance...';
+    try {
+      await startAgent({ stopAfter: 'enhance', includeScenario: false });
+    } finally {
+      // Re-enable after the start returns; the badge updates from the
+      // poll loop. If the user wants to re-run with a different apply
+      // mode they can click again.
+      btn.disabled = false;
+      btn.textContent = original;
+    }
+  });
+
+  // ``s2-next-scenario`` and ``s2-merge-into-raw`` buttons used to
+  // live in this card. Both were removed per user feedback —
+  // continuing to scenario creation is automatic when enhance
+  // finishes (the Pipeline auto-advances), and the merge happens
+  // implicitly when Apply mode is set to anything other than
+  // "Propose only". The standalone correlator at /tools/loadrunner
+  // still has the explicit merge button for users who reach the
+  // page directly. No JS handlers needed here anymore.
+
+  document.getElementById('cancelBtn').addEventListener('click', async () => {
+    if (!confirm('Cancel the running pipeline?')) return;
+    await fetch('/agent/cancel', { method: 'POST' });
+    refresh();
+  });
+
+  document.getElementById('reportBtn').addEventListener('click', () => {
+    // The detailed agent page has the file-explorer reveal; deep-link to it.
+    window.location.href = '/tools/lr-agent';
+  });
+
+  // ── Full-reset flow ───────────────────────────────────────────────
+  // Wipes recorder + correlator + runner + agent workspaces in one
+  // click. Each /reset endpoint already preserves its own library/
+  // (saved recordings, saved scenarios) so this is "clear current
+  // run only" — irreversible for the active flow but never destroys
+  // saved artefacts. Modal-confirmed because the alternative is
+  // staring at a blank Correlator and wondering if the run worked.
+  // ── Force-kill panic button ────────────────────────────────────────
+  // Wires the "⚠ Force kill all" button next to "Full reset".
+  // Single POST to /agent/force_kill which:
+  //   1. Sets the agent cancel flag
+  //   2. Calls stage3_execute.cancel(state)
+  //   3. taskkill /F /T /IM mdrv.exe / Wlrun.exe / magentproc.exe / analysisui.exe
+  //   4. Hard-releases the agent thread bookkeeping
+  // The endpoint always returns 200; we surface the structured
+  // summary in a banner so the user can see exactly what was
+  // killed and what (if anything) emitted a warning.
+  (function wireForceKill() {
+    const btn = document.getElementById('forceKillBtn');
+    if (!btn) return;
+    btn.addEventListener('click', async () => {
+      const ok = confirm(
+        'Force-kill all running LR processes (mdrv.exe, Wlrun.exe, ' +
+        'analysisui.exe) and release the agent?\n\n' +
+        'No workspace data is wiped — saved recordings, scripts and ' +
+        'reports are kept. Use this to recover from "Cancel the ' +
+        'running agent first" deadlocks or orphaned vusers.');
+      if (!ok) return;
+      const original = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '⚠ Killing…';
+      try {
+        const r = await fetch('/agent/force_kill', { method: 'POST' });
+        const doc = await r.json();
+        const headline = (doc && doc.summary) ||
+                         (doc && doc.message)  ||
+                         'Force-kill complete.';
+        const warnings = (doc && doc.warnings) || [];
+        if (warnings.length) {
+          _showPipelineError(
+            'Force-kill completed with warnings.',
+            headline + ' · Warnings: ' + warnings.join(' | '));
+        } else {
+          // Reuse the inline error helper for a positive message —
+          // it's the most visible surface on the page and auto-
+          // dismisses with the X button.
+          const banner = document.getElementById('pipelineErrorBanner');
+          if (banner) {
+            banner.style.background = 'var(--ok-bg, #ecfdf5)';
+            banner.style.color      = 'var(--ok-fg, #065f46)';
+            banner.innerHTML = '<strong>Force-kill complete.</strong> ' +
+              escapeHtml(headline) +
+              '<button type="button" id="pipelineErrorDismiss" ' +
+              'style="float:right; background:none; border:0; ' +
+              'font-size:18px; line-height:1; cursor:pointer; ' +
+              'color:inherit; margin-left:8px">&times;</button>';
+            banner.style.display = '';
+            const dismiss = document.getElementById('pipelineErrorDismiss');
+            if (dismiss) dismiss.addEventListener('click', () => {
+              _clearPipelineError();
+              banner.style.background = '';
+              banner.style.color      = '';
+            });
+          }
+        }
+        // Refresh state immediately so the Run button re-enables and
+        // any "running" badges flip back to idle without waiting for
+        // the next 3s tick.
+        refresh();
+      } catch (e) {
+        _showPipelineError('Force-kill failed (network error).', String(e));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = original;
+      }
+    });
+  })();
+
+  (function wireFullReset() {
+    const btn       = document.getElementById('fullResetBtn');
+    const modal     = document.getElementById('fullResetModal');
+    const cancelBtn = document.getElementById('fullResetCancel');
+    const confirmBtn= document.getElementById('fullResetConfirm');
+    const warnBox   = document.getElementById('fullResetRunningWarn');
+    const warnDetail= document.getElementById('fullResetRunningWarnDetail');
+    if (!btn || !modal) return;
+
+    // Tracks whether the modal currently believes a run is live so
+    // the confirm handler doesn't have to re-fetch — keeps the
+    // "click confirm" -> "first POST fires" latency under 100ms.
+    let activeRunSnapshot = null;
+
+    async function detectActiveRun() {
+      // Probe both engines in parallel. ``/agent/state`` is the
+      // primary signal (it owns the high-level run lifecycle);
+      // ``/lrr/state`` is the secondary because a user can also
+      // run mdrv.exe directly from the LR Runner UI without the
+      // agent. Either showing "running" means the wipe needs to
+      // cancel first.
+      const probes = await Promise.allSettled([
+        fetch('/agent/state').then(r => r.json()).catch(() => ({})),
+        fetch('/lrr/state').then(r => r.json()).catch(() => ({})),
+      ]);
+      const ag  = (probes[0].status === 'fulfilled') ? (probes[0].value || {}) : {};
+      const lrr = (probes[1].status === 'fulfilled') ? (probes[1].value || {}) : {};
+      const agentRunning = (ag.status === 'running');
+      const lrrEx = (lrr && lrr.state && lrr.state.execution) || {};
+      const lrrRunning = (lrrEx.status === 'running');
+      // ``vusers_planned`` / ``vusers_spawned`` come straight from
+      // the runner state and tell the user "we're going to kill N
+      // vuser processes" so the warning isn't abstract.
+      const planned = lrrEx.vusers_planned || 0;
+      const spawned = lrrEx.vusers_spawned || 0;
+      return {
+        anyRunning:      agentRunning || lrrRunning,
+        agentRunning:    agentRunning,
+        runnerRunning:   lrrRunning,
+        runId:           lrrEx.run_id || (ag.run_id || ''),
+        vusersPlanned:   planned,
+        vusersSpawned:   spawned,
+      };
+    }
+
+    function showWarn(snapshot) {
+      if (!warnBox) return;
+      const livePids = snapshot.vusersSpawned ||
+                       snapshot.vusersPlanned || 0;
+      const detail = livePids
+        ? ` Active run <code>${escapeHtml(snapshot.runId || '')}</code>`
+          + ` has ${livePids} vuser process(es) live. `
+        : ' ';
+      if (warnDetail) warnDetail.innerHTML = detail;
+      warnBox.style.display = '';
+      // Make the danger button copy match the action so users
+      // aren't surprised by what they're clicking.
+      confirmBtn.textContent = 'Cancel run & reset everything';
+    }
+    function hideWarn() {
+      if (warnBox) warnBox.style.display = 'none';
+      confirmBtn.textContent = 'Yes, reset everything';
+    }
+
+    async function openModal() {
+      // Reveal the modal first (keeps the click feeling responsive
+      // even if /agent/state is slow), then probe for an active
+      // run and adapt the copy in place.
+      modal.classList.add('is-open');
+      modal.removeAttribute('hidden');
+      hideWarn();
+      activeRunSnapshot = null;
+      setTimeout(() => cancelBtn && cancelBtn.focus(), 30);
+      try {
+        const snap = await detectActiveRun();
+        activeRunSnapshot = snap;
+        if (snap.anyRunning) showWarn(snap);
+      } catch (_) {
+        // Probe failure: leave the warn panel hidden. Worst case
+        // the user's reset still triggers the backend's defense-
+        // in-depth cancel-before-wipe in /lrr/reset.
+      }
+    }
+    function closeModal() {
+      modal.classList.remove('is-open');
+      modal.setAttribute('hidden', '');
+      hideWarn();
+      activeRunSnapshot = null;
+      btn && btn.focus();
+    }
+
+    btn.addEventListener('click', openModal);
+    cancelBtn.addEventListener('click', closeModal);
+    // Click on the backdrop (but not the modal box) closes.
+    modal.addEventListener('click', (ev) => {
+      if (ev.target === modal) closeModal();
+    });
+    // Esc dismisses.
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && modal.classList.contains('is-open')) {
+        closeModal();
+      }
+    });
+
+    async function cancelInFlightFirst(snap) {
+      // Issue both cancels in parallel. The agent cancel sets a
+      // threading.Event the runner thread checks every poll tick;
+      // /lrr/execute_cancel directly TerminateProcess()es the
+      // mdrv vuser pids the runner spawned. Calling both is
+      // belt-and-braces — if the agent thread is mid-validate
+      // it may not get to the cancel check before the runner
+      // wipe lands, so the runner cancel does the OS-level kill.
+      const cancels = [];
+      if (snap.agentRunning) {
+        cancels.push(fetch('/agent/cancel', { method: 'POST' })
+                       .then(r => r.json()).catch(() => ({})));
+      }
+      if (snap.runnerRunning) {
+        cancels.push(fetch('/lrr/execute_cancel', { method: 'POST' })
+                       .then(r => r.json()).catch(() => ({})));
+      }
+      if (!cancels.length) return;
+      await Promise.allSettled(cancels);
+      // Brief settle so the OS reaps the killed mdrv pids before
+      // /lrr/reset rmtree-s their per-vuser log dirs. /lrr/reset's
+      // backend ALSO waits, so this is a UX nicety (gives the
+      // killed-pids a head start) rather than load-bearing.
+      await new Promise(r => setTimeout(r, 600));
+    }
+
+    confirmBtn.addEventListener('click', async () => {
+      confirmBtn.disabled = true;
+      cancelBtn.disabled  = true;
+      const previousLabel = confirmBtn.textContent;
+
+      try {
+        // ── Pre-flight cancel ───────────────────────────────────
+        // Refetch the snapshot at click time too — the user might
+        // have left the modal open for a while and a run that
+        // was idle when we opened could now be running (or vice
+        // versa). Cheap; saves the embarrassment of "I clicked
+        // cancel-and-reset on an idle pipeline".
+        let snap = activeRunSnapshot;
+        try { snap = await detectActiveRun(); } catch (_) {}
+        if (snap && snap.anyRunning) {
+          confirmBtn.textContent = 'Cancelling run…';
+          await cancelInFlightFirst(snap);
+        }
+
+        // ── Reset fan-out ───────────────────────────────────────
+        // After the cancels, the four /reset endpoints are
+        // independent and only touch their own workspaces, so
+        // we still fan them out in parallel. /lrr/reset's
+        // backend defense-in-depth re-cancels just in case the
+        // OS hasn't caught up.
+        confirmBtn.textContent = 'Resetting…';
+        const endpoints = [
+          '/rec/reset',
+          '/lr/reset',
+          '/lrr/reset',
+          '/agent/reset',
+        ];
+        const results = await Promise.allSettled(
+          endpoints.map(url => fetch(url, { method: 'POST' })
+                                 .then(r => r.json().catch(() => ({})))
+                                 .catch(() => ({})))
+        );
+
+        const failures = [];
+        results.forEach((res, i) => {
+          if (res.status !== 'fulfilled') {
+            failures.push(endpoints[i] + ' (network error)');
+            return;
+          }
+          const doc = res.value || {};
+          if (doc && doc.ok === false) {
+            failures.push(endpoints[i] +
+                          (doc.error ? ': ' + doc.error : ''));
+          }
+        });
+
+        if (failures.length) {
+          try {
+            _showPipelineError(
+              'Full reset partially completed — these endpoints reported errors:',
+              failures.join(' · ')
+            );
+          } catch (_) { /* _showPipelineError might not exist yet */ }
+        }
+
+        closeModal();
+      } finally {
+        confirmBtn.textContent = previousLabel;
+        confirmBtn.disabled    = false;
+        cancelBtn.disabled     = false;
+      }
+      // Hard reload so every panel re-fetches state from disk and
+      // the user sees a clean Pipeline (and clean Correlator on
+      // their next click) instead of cached UI from before reset.
+      window.location.reload();
+    });
+  })();
+
+  // ── "Running LR processes" panel ─────────────────────────────────────
+  //
+  // Powers the hero-row toggle button. Same endpoints as the LR
+  // Runner page (/lrr/processes for snapshots, /lrr/kill_pid for
+  // single-pid kills, /lrr/kill_all for sweep). Refreshed on demand
+  // — we deliberately don't add a new poller because the existing
+  // 3 s ``refresh()`` already drives the rest of this page and a
+  // tasklist roundtrip per tick is wasted cost when the panel is
+  // closed 99 % of the time.
+  function _pEsc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function _pFmtMem(kb) {
+    if (!kb || kb < 1) return '—';
+    if (kb < 1024) return `${kb} K`;
+    const mb = kb / 1024;
+    if (mb < 1024) return `${mb.toFixed(1)} MB`;
+    return `${(mb / 1024).toFixed(2)} GB`;
+  }
+  function _pipelineRenderProcSnapshot(snap) {
+    const summaryEl = document.getElementById('procSummary');
+    const hostEl    = document.getElementById('procTableHost');
+    const killAllBtn = document.getElementById('procKillAllBtn');
+    if (!snap.supported) {
+      summaryEl.textContent = snap.summary || 'LR snapshot is Windows-only.';
+      hostEl.innerHTML = '<div class="proc-empty">N/A on this host.</div>';
+      killAllBtn.disabled = true;
+      return;
+    }
+    const procs = snap.processes || [];
+    const polled = snap.polled_at
+      ? `polled ${snap.polled_at.replace('T', ' ').replace('Z', ' UTC')}`
+      : '';
+    summaryEl.innerHTML = (procs.length
+        ? `<strong>${_pEsc(snap.summary || '')}</strong>`
+        : `<em>No LR processes running.</em>`)
+      + (polled
+          ? ` &middot; <span style="color:var(--text-muted)">${_pEsc(polled)}</span>`
+          : '');
+    if (!procs.length) {
+      hostEl.innerHTML = '<div class="proc-empty">Nothing to kill — host is clean.</div>';
+      killAllBtn.disabled = true;
+      return;
+    }
+    killAllBtn.disabled = false;
+    let html = '<table class="proc-table"><thead><tr>'
+             + '<th>Image</th><th>PID</th><th>Mem</th><th></th></tr></thead><tbody>';
+    for (const p of procs) {
+      const trackedClass = p.tracked ? ' class="tracked"' : '';
+      const dot = p.tracked ? '<span class="proc-tracked-dot" title="Tracked by current run"></span>' : '';
+      html += `<tr${trackedClass}>`
+            + `<td class="proc-image">${dot}${_pEsc(p.image)}</td>`
+            + `<td>${_pEsc(p.pid)}</td>`
+            + `<td>${_pEsc(_pFmtMem(p.mem_kb))}</td>`
+            + `<td><button class="kill-btn" data-pid="${_pEsc(p.pid)}" `
+              + `data-image="${_pEsc(p.image)}">Kill</button></td>`
+            + '</tr>';
+    }
+    html += '</tbody></table>';
+    hostEl.innerHTML = html;
+  }
+  let _pipelineProcInFlight = false;
+  async function _pipelineRefreshProcs() {
+    if (_pipelineProcInFlight) return;
+    _pipelineProcInFlight = true;
+    const summaryEl = document.getElementById('procSummary');
+    summaryEl.textContent = 'Polling…';
+    try {
+      const r = await fetch('/lrr/processes');
+      const j = await r.json();
+      _pipelineRenderProcSnapshot(j);
+    } catch (exc) {
+      summaryEl.textContent = `Snapshot failed: ${exc}`;
+    } finally {
+      _pipelineProcInFlight = false;
+    }
+  }
+
+  document.getElementById('procToggleBtn').addEventListener('click', () => {
+    const panel = document.getElementById('procPanelInline');
+    const opening = panel.hasAttribute('hidden');
+    if (opening) {
+      panel.removeAttribute('hidden');
+      _pipelineRefreshProcs();
+    } else {
+      panel.setAttribute('hidden', '');
+    }
+  });
+  document.getElementById('procRefreshBtn')
+    .addEventListener('click', _pipelineRefreshProcs);
+  document.getElementById('procKillAllBtn').addEventListener('click', async () => {
+    if (!confirm('Kill ALL LoadRunner-related processes on this host '
+                 + '(mdrv.exe, Wlrun.exe, magentproc.exe, analysisui.exe)?\n\n'
+                 + 'Use after a stuck run to clean up orphans.')) return;
+    const summaryEl = document.getElementById('procSummary');
+    summaryEl.textContent = 'Killing…';
+    try {
+      const r = await fetch('/lrr/kill_all', { method: 'POST' });
+      const j = await r.json();
+      if (j.snapshot) _pipelineRenderProcSnapshot(j.snapshot);
+      summaryEl.innerHTML = (j.summary
+        ? `<strong>${_pEsc(j.summary)}</strong>`
+        : 'Sweep complete.');
+    } catch (exc) {
+      summaryEl.textContent = `Kill-all failed: ${exc}`;
+    }
+  });
+  document.getElementById('procTableHost').addEventListener('click', async (ev) => {
+    const btn = ev.target.closest('.kill-btn');
+    if (!btn) return;
+    const pid = parseInt(btn.dataset.pid, 10);
+    const image = btn.dataset.image || '(unknown)';
+    if (!pid) return;
+    if (!confirm(`Kill ${image} (pid ${pid})?\n\n`
+                 + 'This sends taskkill /F /T to the process tree.')) return;
+    btn.disabled = true; btn.textContent = '…';
+    try {
+      const r = await fetch('/lrr/kill_pid', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pid }),
+      });
+      const j = await r.json();
+      if (j.snapshot) _pipelineRenderProcSnapshot(j.snapshot);
+      const summaryEl = document.getElementById('procSummary');
+      summaryEl.innerHTML = (j.message
+        ? `<strong>${_pEsc(j.message)}</strong>`
+        : (j.error ? `<span style="color:#c1121f">${_pEsc(j.error)}</span>`
+                   : 'Done.'));
+    } catch (exc) {
+      btn.disabled = false; btn.textContent = 'Kill';
+      alert(`Kill failed: ${exc}`);
+    }
+  });
+
+  // First paint + polling.
+  //
+  // Tier 2.1: 3 s is the poll cadence; the in-flight guard above is
+  // what keeps us safe when the server takes longer than 3 s to
+  // respond. We also hook ``visibilitychange`` so that when the
+  // user comes back to the tab, the next paint is immediate
+  // instead of waiting up to 3 s for the next interval tick.
+  refresh();
+  setInterval(refresh, 3000);
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') refresh();
+    });
+  }
+</script>
+<script src="/static/lr_stepper.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,2302 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head><meta charset="UTF-8">
+<title>NFT Playbook - PerfStudio Knowledge Book</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){try{var t=localStorage.getItem('h2l-theme');if(t!=='dark'&&t!=='light')t='light';document.documentElement.setAttribute('data-theme',t);}catch(_){document.documentElement.setAttribute('data-theme','light');}})();</script>
+<style>:root, html[data-theme="light"] {
+  --bg-page:#f2f5fa; --bg-page-grad:radial-gradient(ellipse at top,#e8eef9 0%,#f2f5fa 60%);
+  --surface-elev:#ffffff; --surface-inset:#f8fafc;
+  --text-1:#0f172a; --text-2:#334155; --text-3:#475569; --text-muted:#64748b;
+  --border-soft:#dce5f1; --border-faint:#eef2f7;
+  --accent:#1d4ed8; --accent-2:#4338ca;
+  --ok-bg:#d1f4dd; --ok-fg:#0f5132;
+  --warn-bg:#fef3c7; --warn-fg:#92400e;
+  --danger-bg:#fee2e2; --danger-fg:#991b1b;
+  --info-bg:#dbeafe; --info-fg:#1e40af;
+  --muted-bg:#eef2f7; --muted-fg:#475569;
+  --code-bg:#f1f5f9; --code-fg:#0f172a;
+  --shadow-card:0 8px 28px rgba(15,23,42,.06);
+}
+html[data-theme="dark"] {
+  --bg-page:#0d1729; --bg-page-grad:radial-gradient(ellipse at top,#182840 0%,#0d1729 65%);
+  --surface-elev:#182840; --surface-inset:#0f1e38;
+  --text-1:#e8f0fa; --text-2:#cbd5e1; --text-3:#94a3b8; --text-muted:#64748b;
+  --border-soft:#253652; --border-faint:#1f2c46;
+  --accent:#60a5fa; --accent-2:#a78bfa;
+  --ok-bg:rgba(52,211,153,.18); --ok-fg:#6ee7b7;
+  --warn-bg:rgba(252,211,77,.16); --warn-fg:#fcd34d;
+  --danger-bg:rgba(248,113,113,.18); --danger-fg:#fca5a5;
+  --info-bg:rgba(96,165,250,.22); --info-fg:#93c5fd;
+  --muted-bg:rgba(71,85,105,.25); --muted-fg:#94a3b8;
+  --code-bg:#0f1e38; --code-fg:#e8f0fa;
+  --shadow-card:none;
+}
+html[data-theme="light"]{color-scheme:light}
+html[data-theme="dark"]{color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;line-height:1.6;background:var(--bg-page-grad);color:var(--text-1)}
+.layout{display:grid;grid-template-columns:280px 1fr;max-width:1280px;margin:0 auto;gap:32px;padding:24px 32px 80px}
+@media (max-width:960px){.layout{grid-template-columns:1fr;padding:20px}}
+.topbar{grid-column:1 / -1;display:flex;align-items:center;gap:14px;padding-bottom:18px;border-bottom:1px solid var(--border-soft);margin-bottom:24px}
+.brand-icon{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;flex-shrink:0;box-shadow:0 4px 12px rgba(29,78,216,.25)}
+.brand-text{line-height:1.2}
+.brand-title{font-size:17px;font-weight:700;color:var(--text-1)}
+.brand-sub{font-size:12px;color:var(--text-3);margin-top:2px}
+.back-link{margin-left:auto;font-size:13px;color:var(--text-3);text-decoration:none;padding:6px 12px;border-radius:8px;border:1px solid var(--border-soft);background:var(--surface-elev);font-weight:600}
+.back-link:hover{color:var(--accent);border-color:var(--accent)}
+.theme-toggle{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;font-size:13px;font-weight:600;border-radius:8px;cursor:pointer;background:var(--surface-elev);color:var(--text-2);border:1px solid var(--border-soft)}
+.theme-toggle:hover{border-color:var(--accent);color:var(--accent)}
+.theme-icon{font-size:16px;line-height:1}
+aside.toc{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow-y:auto;background:var(--surface-elev);border:1px solid var(--border-soft);border-radius:12px;padding:18px 16px;box-shadow:var(--shadow-card)}
+aside.toc::before{content:'TABLE OF CONTENTS';display:block;font-size:11px;font-weight:700;color:var(--text-muted);letter-spacing:.12em;margin-bottom:10px}
+aside.toc .toc{font-size:13px}
+aside.toc ul{list-style:none;padding-left:0}
+aside.toc ul ul{padding-left:14px;margin-top:4px;border-left:1px dashed var(--border-soft);margin-left:4px}
+aside.toc li{margin:4px 0}
+aside.toc a{color:var(--text-2);text-decoration:none;display:block;padding:4px 8px;border-radius:6px;font-weight:500;line-height:1.35;font-size:13px}
+aside.toc a:hover{background:var(--muted-bg);color:var(--accent)}
+aside.toc a.active{background:var(--info-bg);color:var(--info-fg);font-weight:600}
+@media (max-width:960px){aside.toc{position:static;max-height:none}}
+main.book{min-width:0;color:var(--text-1)}
+main.book h1{font-size:32px;font-weight:800;letter-spacing:-.02em;margin-bottom:16px;color:var(--text-1)}
+main.book h2{font-size:22px;font-weight:700;margin:36px 0 14px;padding-top:18px;border-top:1px solid var(--border-soft);color:var(--text-1);letter-spacing:-.01em;scroll-margin-top:24px}
+main.book h2:first-of-type{border-top:none;padding-top:0;margin-top:8px}
+main.book h3{font-size:17px;font-weight:700;margin:24px 0 10px;color:var(--accent);scroll-margin-top:24px}
+main.book h4{font-size:14px;font-weight:700;margin:18px 0 8px;color:var(--text-1);text-transform:uppercase;letter-spacing:.06em}
+main.book p{margin:8px 0;color:var(--text-2)}
+main.book strong{color:var(--text-1);font-weight:700}
+main.book em{color:var(--text-2)}
+main.book ul,main.book ol{margin:8px 0 14px;padding-left:24px;color:var(--text-2)}
+main.book li{margin:4px 0}
+main.book li > ul,main.book li > ol{margin:4px 0}
+main.book hr{border:none;border-top:1px solid var(--border-soft);margin:28px 0}
+main.book code{background:var(--code-bg);color:var(--code-fg);padding:1px 6px;border-radius:4px;font-family:Consolas,Menlo,monospace;font-size:12.5px;border:1px solid var(--border-faint)}
+main.book pre{background:var(--code-bg);color:var(--code-fg);padding:14px 16px;border-radius:8px;overflow-x:auto;margin:12px 0;border:1px solid var(--border-faint);font-size:12.5px;line-height:1.5}
+main.book pre code{border:none;background:transparent;padding:0}
+main.book blockquote{border-left:3px solid var(--accent);padding:8px 14px;margin:12px 0;background:var(--surface-inset);border-radius:0 8px 8px 0;color:var(--text-2)}
+main.book table{width:100%;border-collapse:collapse;margin:14px 0;background:var(--surface-elev);font-size:13px;border-radius:8px;overflow:hidden;border:1px solid var(--border-soft);box-shadow:var(--shadow-card)}
+main.book th,main.book td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--border-faint);vertical-align:top}
+main.book th{background:var(--surface-inset);font-weight:700;color:var(--text-1);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em}
+main.book tbody tr:hover{background:var(--surface-inset)}
+main.book a{color:var(--accent);text-decoration:none;font-weight:500}
+main.book a:hover{text-decoration:underline}
+main.book h2#table-of-contents{display:none}
+main.book h2#table-of-contents + ul{display:none}
+@media print{body{background:#fff}.layout{display:block;max-width:none;padding:0}.topbar,aside.toc,.theme-toggle,.back-link{display:none}main.book{color:#000}main.book h2{break-before:page}main.book h2:first-of-type{break-before:auto}}</style>
+</head><body>
+<div class="layout">
+<header class="topbar">
+  <div class="brand-icon">📘</div>
+  <div class="brand-text">
+    <div class="brand-title">NFT Knowledge Playbook</div>
+    <div class="brand-sub">Pre-meeting / during-test reference for performance specialists</div>
+  </div>
+  <a class="back-link" href="/">back to PerfStudio</a>
+  <button id="themeToggleBtn" class="theme-toggle" type="button" onclick="toggleTheme()" title="Toggle theme (Alt+T)">
+    <span class="theme-icon" id="themeToggleIcon">🌙</span>
+    <span id="themeToggleLabel">Dark</span>
+  </button>
+</header>
+<aside class="toc">
+<div class="toc">
+<ul>
+<li><a href="#nft-playbook-a-knowledge-book-for-performance-test-specialists">NFT Playbook — A Knowledge Book for Performance Test Specialists</a><ul>
+<li><a href="#table-of-contents">Table of contents</a></li>
+<li><a href="#how-to-use-this-book">How to use this book</a></li>
+<li><a href="#the-nft-test-lifecycle-14-phases">The NFT test lifecycle (14 phases)</a></li>
+<li><a href="#meeting-playbook">Meeting playbook</a></li>
+<li><a href="#nfr-question-bank">NFR question bank</a></li>
+<li><a href="#critical-flow-identification-question-library">Critical-flow identification — question library</a></li>
+<li><a href="#test-scope-design-question-library">Test scope design — question library</a></li>
+<li><a href="#grey-areas-commonly-forgotten-before-a-test">Grey areas commonly forgotten before a test</a></li>
+<li><a href="#monitoring-checklist-during-the-test">Monitoring checklist during the test</a></li>
+<li><a href="#severity-rubric">Severity rubric</a></li>
+<li><a href="#closing-companion-knowledge-bases">Closing: companion knowledge bases</a></li>
+</ul>
+</li>
+</ul>
+</div>
+
+</aside>
+<main class="book">
+<h2 id="nft-playbook-a-knowledge-book-for-performance-test-specialists">NFT Playbook — A Knowledge Book for Performance Test Specialists</h2>
+<blockquote>
+<p><strong>Purpose</strong> — A single, printable reference covering the three time horizons of a non-functional test engagement:
+1. <strong>Before the test</strong> — meeting playbook, NFR question banks, stakeholder maps, scope design.
+2. <strong>During the test</strong> — what to watch in real time, by phase and by layer.
+3. <strong>Across the lifecycle</strong> — the 14 phases of an NFT engagement, end to end.</p>
+<p>Read the relevant section the day before any meeting or test run. The grey-area boxes are the ones you forget under pressure.</p>
+</blockquote>
+<hr />
+<h3 id="table-of-contents">Table of contents</h3>
+<ol>
+<li><a href="#how-to-use-this-book">How to use this book</a></li>
+<li><a href="#the-nft-test-lifecycle-14-phases">The NFT test lifecycle (14 phases)</a></li>
+<li><a href="#meeting-playbook">Meeting playbook</a>
+   - <a href="#meeting-type-matrix">Meeting type matrix</a>
+   - <a href="#stakeholder-map">Stakeholder map</a>
+   - <a href="#pre-meeting-routine-every-meeting">Pre-meeting routine (every meeting)</a>
+   - <a href="#kickoff--discovery-meeting">Kickoff / discovery meeting</a>
+   - <a href="#nfr-sign-off-meeting">NFR sign-off meeting</a>
+   - <a href="#critical-flow-identification-meeting">Critical-flow identification meeting</a>
+   - <a href="#scope-definition-meeting">Scope-definition meeting</a>
+   - <a href="#test-design-review">Test design review</a>
+   - <a href="#pre-test-infrastructure-walkthrough">Pre-test infrastructure walkthrough</a>
+   - <a href="#test-report-review">Test report review</a>
+   - <a href="#defect-triage-meeting">Defect triage meeting</a>
+   - <a href="#re-test-sign-off-meeting">Re-test sign-off meeting</a></li>
+<li><a href="#nfr-question-bank">NFR question bank</a></li>
+<li><a href="#critical-flow-identification--question-library">Critical-flow identification — question library</a></li>
+<li><a href="#test-scope-design--question-library">Test scope design — question library</a></li>
+<li><a href="#grey-areas-commonly-forgotten-before-a-test">Grey areas commonly forgotten before a test</a></li>
+<li><a href="#monitoring-checklist-during-the-test">Monitoring checklist during the test</a>
+   - <a href="#phase-pre-test-baseline">Phase: pre-test baseline</a>
+   - <a href="#phase-ramp-up">Phase: ramp-up</a>
+   - <a href="#phase-steady-state">Phase: steady state</a>
+   - <a href="#phase-cool-down">Phase: cool-down</a>
+   - <a href="#phase-post-test">Phase: post-test</a>
+   - <a href="#critical-metrics-by-layer">Critical metrics by layer</a>
+   - <a href="#grey-areas-easily-missed-during-the-test">Grey areas easily missed during the test</a></li>
+<li><a href="#severity-rubric">Severity rubric</a></li>
+<li><a href="#closing-companion-knowledge-bases">Closing: companion knowledge bases</a></li>
+</ol>
+<hr />
+<h3 id="how-to-use-this-book">How to use this book</h3>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Where to start</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>You have a meeting tomorrow and your stomach is uneasy</td>
+<td>Jump to <a href="#meeting-playbook">Meeting playbook</a> and find the meeting type; read the pre-meeting routine + that meeting's question list + the relevant grey-area box.</td>
+</tr>
+<tr>
+<td>A test is starting today / running right now</td>
+<td>Jump to <a href="#monitoring-checklist-during-the-test">Monitoring checklist during the test</a>; keep it on a second monitor.</td>
+</tr>
+<tr>
+<td>You are scoping a new engagement</td>
+<td>Walk through <a href="#the-nft-test-lifecycle-14-phases">the NFT lifecycle</a> once to set expectations with the client. Then dive into the <a href="#nfr-question-bank">NFR question bank</a>.</td>
+</tr>
+<tr>
+<td>You just got assigned a test and feel out of your depth</td>
+<td>Read this whole book once cover-to-cover. It takes about 90 minutes. Re-read individual sections before each engagement touchpoint.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Rules of thumb baked into this book:</strong></p>
+<ul>
+<li>Every checklist item has a <strong>WHY</strong> annotation. If you can't explain the WHY to a client, drop the item.</li>
+<li>Every grey-area note is something the author or a peer has been burned by in the field. They are short on theory and long on pain.</li>
+<li>The questions are framed so that <strong>silence after the question = a red flag</strong>, not just an unfilled cell. If a stakeholder cannot answer in 30 seconds, log a risk.</li>
+</ul>
+<hr />
+<h3 id="the-nft-test-lifecycle-14-phases">The NFT test lifecycle (14 phases)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Phase</th>
+<th>Owner</th>
+<th>Typical duration</th>
+<th>Output / deliverable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Engagement &amp; scoping</strong></td>
+<td>Account / delivery lead</td>
+<td>1–2 weeks</td>
+<td>Statement of work; high-level scope; identified stakeholders</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>NFR gathering &amp; sign-off</strong></td>
+<td>NFT lead + business owner</td>
+<td>1–3 weeks</td>
+<td>Signed NFR document; SLA targets per transaction</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Critical-flow identification</strong></td>
+<td>NFT lead + business + dev</td>
+<td>3–5 days</td>
+<td>Ranked list of business-critical user journeys</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Test design &amp; strategy</strong></td>
+<td>NFT lead</td>
+<td>1 week</td>
+<td>Test strategy doc: load profiles, test types, success criteria</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Environment &amp; data preparation</strong></td>
+<td>Client ops + NFT lead</td>
+<td>1–4 weeks</td>
+<td>Test env access; data sets; load-gen placement</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Script development</strong></td>
+<td>NFT engineers</td>
+<td>2–6 weeks</td>
+<td>Recorded + correlated + parameterized scripts</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>Script validation (smoke / dry-run)</strong></td>
+<td>NFT engineers</td>
+<td>3–5 days</td>
+<td>Smoke-test report; scripts that work for 1 vuser for 1 hour</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong>Test execution</strong></td>
+<td>NFT engineers</td>
+<td>Per cycle: 1 day to 2 weeks</td>
+<td>Raw run results; controller logs</td>
+</tr>
+<tr>
+<td>9</td>
+<td><strong>Monitoring during test</strong></td>
+<td>NFT engineers + client ops</td>
+<td>Concurrent with execution</td>
+<td>Live observations; in-run risk decisions (abort / continue)</td>
+</tr>
+<tr>
+<td>10</td>
+<td><strong>Analysis &amp; diagnosis</strong></td>
+<td>NFT engineers + dev</td>
+<td>2–5 days</td>
+<td>Diagnostic findings; suspected root causes; evidence</td>
+</tr>
+<tr>
+<td>11</td>
+<td><strong>Reporting &amp; sign-off</strong></td>
+<td>NFT lead</td>
+<td>3–5 days</td>
+<td>Executive report; per-transaction SLO verdict; recommendations</td>
+</tr>
+<tr>
+<td>12</td>
+<td><strong>Re-test cycle (if needed)</strong></td>
+<td>NFT engineers</td>
+<td>Loop back to phase 6 or 8</td>
+<td>Verification of fixes</td>
+</tr>
+<tr>
+<td>13</td>
+<td><strong>Production readiness sign-off</strong></td>
+<td>All parties</td>
+<td>1–2 days</td>
+<td>Go / no-go statement</td>
+</tr>
+<tr>
+<td>14</td>
+<td><strong>Post-go-live monitoring window</strong></td>
+<td>Client ops + NFT (optional)</td>
+<td>1–4 weeks after release</td>
+<td>Production observability; correlation with predicted load</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Common lifecycle mistakes:</strong></p>
+<ul>
+<li><strong>Compressing phases 1–3 into a single kickoff meeting.</strong> NFRs that emerge from one hour of conversation are almost always wrong. They need 2+ rounds with the business.</li>
+<li><strong>Starting phase 6 (script dev) before phase 5 (env access) is real.</strong> Engineers write scripts against assumptions; later discover the test env behaves differently. Two weeks lost.</li>
+<li><strong>Skipping phase 7 (smoke).</strong> Going from "script compiled" straight to "100 vusers, 30 min" hides parameter rollover, correlation drift, and data exhaustion until the real run.</li>
+<li><strong>Treating phase 14 as optional.</strong> Without post-go-live correlation, you cannot calibrate your model for the next engagement — every project starts from zero again.</li>
+</ul>
+<hr />
+<h3 id="meeting-playbook">Meeting playbook</h3>
+<h4 id="meeting-type-matrix">Meeting type matrix</h4>
+<table>
+<thead>
+<tr>
+<th>Meeting</th>
+<th>When in lifecycle</th>
+<th>Duration</th>
+<th>Required outputs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kickoff / discovery</td>
+<td>Phase 1</td>
+<td>60–90 min</td>
+<td>Stakeholder map; rough business-critical flow list; access plan</td>
+</tr>
+<tr>
+<td>NFR sign-off</td>
+<td>Phase 2</td>
+<td>60–90 min</td>
+<td>Written, dated, signed NFR document</td>
+</tr>
+<tr>
+<td>Critical-flow identification</td>
+<td>Phase 3</td>
+<td>60 min</td>
+<td>Ranked top-10 flows with rationale</td>
+</tr>
+<tr>
+<td>Scope-definition</td>
+<td>Phase 4</td>
+<td>45–60 min</td>
+<td>In-scope / out-of-scope list; test-type plan</td>
+</tr>
+<tr>
+<td>Test design review</td>
+<td>Phase 4 → 6</td>
+<td>60 min</td>
+<td>Peer-approved test strategy document</td>
+</tr>
+<tr>
+<td>Pre-test infra walkthrough</td>
+<td>Phase 5</td>
+<td>45 min</td>
+<td>Confirmed network paths, ports, load-gen placement, allowlists</td>
+</tr>
+<tr>
+<td>Test report review</td>
+<td>Phase 11</td>
+<td>45–60 min</td>
+<td>Acceptance of findings; agreed actions</td>
+</tr>
+<tr>
+<td>Defect triage</td>
+<td>Phase 10–12</td>
+<td>30–60 min, ad hoc</td>
+<td>Per-defect owner + severity + ETA</td>
+</tr>
+<tr>
+<td>Re-test sign-off</td>
+<td>Phase 12</td>
+<td>30 min</td>
+<td>Go / no-go on retest results</td>
+</tr>
+</tbody>
+</table>
+<h4 id="stakeholder-map">Stakeholder map</h4>
+<p>For every engagement, identify a named individual for each role. <strong>A vacant role is a risk; a "I'll find out" is a delay.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Why they matter</th>
+<th>What they sign off</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Business owner / product owner</strong></td>
+<td>Only they can rank revenue impact, only they can accept residual risk</td>
+<td>NFR document; final go / no-go</td>
+</tr>
+<tr>
+<td><strong>Dev lead</strong></td>
+<td>Knows what's feasible to record / script; owns app-level fixes</td>
+<td>Test design feasibility; defect remediation</td>
+</tr>
+<tr>
+<td><strong>DBA / data owner</strong></td>
+<td>Owns test data volume, freshness, refresh cadence, schema parity with prod</td>
+<td>Data readiness; query-tuning fixes</td>
+</tr>
+<tr>
+<td><strong>Network / ops engineer</strong></td>
+<td>Owns load-gen placement, firewall rules, LB config, allowlists</td>
+<td>Network-path readiness</td>
+</tr>
+<tr>
+<td><strong>Security contact</strong></td>
+<td>Owns credential handling, PII rules, allowlist approvals for load gens</td>
+<td>Sign-off on credential / test-data handling</td>
+</tr>
+<tr>
+<td><strong>Vendor / 3rd-party account manager</strong></td>
+<td>Owns sandbox vs prod confusion, rate limits, allowlists at their end</td>
+<td>Rate limit raises; sandbox availability</td>
+</tr>
+<tr>
+<td><strong>APM / SRE owner</strong></td>
+<td>Owns observability dashboards, log retention, trace sampling</td>
+<td>Read access to APM during test</td>
+</tr>
+<tr>
+<td><strong>Release manager</strong></td>
+<td>Owns the release calendar, blackout windows, change-control gates</td>
+<td>Test window approval; production deploy gating</td>
+</tr>
+<tr>
+<td><strong>Infrastructure architect</strong></td>
+<td>Owns capacity sizing, scale-out triggers, prod-vs-test parity</td>
+<td>Capacity recommendations</td>
+</tr>
+<tr>
+<td><strong>NFT lead (you)</strong></td>
+<td>Owns the test outcome</td>
+<td>Test strategy, run execution, final report</td>
+</tr>
+</tbody>
+</table>
+<h4 id="pre-meeting-routine-every-meeting">Pre-meeting routine (every meeting)</h4>
+<p>Do this in the 30 minutes before any meeting. Skip nothing.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Action</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Re-read the previous meeting's minutes</td>
+<td>Open items often resurface; you look unprepared if you forget what was agreed</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Pull the latest run's key numbers (if any)</td>
+<td>"How are we tracking?" is always the first question; have one slide ready</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Open the NFR document and any signed scope artifact</td>
+<td>Avoids scope drift in real time</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Know production's current baseline (peak users, peak TPS, P95s)</td>
+<td>Anchors the conversation in reality</td>
+</tr>
+<tr>
+<td>5</td>
+<td>List unanswered questions from prior meetings</td>
+<td>Forces follow-through; otherwise items disappear into Outlook</td>
+</tr>
+<tr>
+<td>6</td>
+<td>List risks logged since last meeting</td>
+<td>Surface them early in the agenda, not at the end</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Confirm required attendees have accepted</td>
+<td>Missing key roles means deferred decisions; reschedule if a sign-off owner is absent</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Have an "asks" list ready</td>
+<td>Most meetings end with the host being asked what they need; have it ready</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Pre-draft the minutes template</td>
+<td>Capture decisions, owners, ETAs in real time, not after the fact</td>
+</tr>
+</tbody>
+</table>
+<h4 id="kickoff-discovery-meeting">Kickoff / discovery meeting</h4>
+<p><strong>Goal:</strong> establish the relationship, identify the people, and surface the high-level risk areas.</p>
+<p><strong>Must walk away with:</strong></p>
+<ul>
+<li>Stakeholder map with names + emails for every role above (vacancies flagged)</li>
+<li>High-level (unranked) list of business-critical user journeys</li>
+<li>Access plan: who provisions test env access for whom, by when</li>
+<li>Rough date for NFR sign-off meeting</li>
+<li>Whether AI / agentic / GenAI flows are in scope (often a surprise)</li>
+</ul>
+<p><strong>Questions to ask (business side):</strong></p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Question</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q-K-B-01</td>
+<td>Which one transaction, if it slowed 2× tomorrow, would your business lose money fastest?</td>
+<td>Forces ranking past "everything is critical"</td>
+</tr>
+<tr>
+<td>Q-K-B-02</td>
+<td>Walk me through the last two production performance incidents.</td>
+<td>Surfaces real risk areas; tells you their incident maturity</td>
+</tr>
+<tr>
+<td>Q-K-B-03</td>
+<td>What is the cost of a one-hour outage at peak?</td>
+<td>Calibrates your urgency vs their tolerance</td>
+</tr>
+<tr>
+<td>Q-K-B-04</td>
+<td>Who in this room can sign off on the final NFR document?</td>
+<td>Names a decision-maker before scoping ambiguity emerges</td>
+</tr>
+<tr>
+<td>Q-K-B-05</td>
+<td>Are there compliance regimes that constrain test data (PCI, HIPAA, GDPR, RBI, SOX)?</td>
+<td>Affects what data you can use and where load gens may sit</td>
+</tr>
+<tr>
+<td>Q-K-B-06</td>
+<td>Are there ongoing feature flags, A/B tests, or experiments active in the prod traffic mix?</td>
+<td>Test results are meaningless if traffic split changes mid-run</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Questions to ask (technical side):</strong></p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Question</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q-K-T-01</td>
+<td>What is the architecture in one diagram? Three tiers? Microservices? Mainframe back end?</td>
+<td>Shapes your script strategy and protocol coverage</td>
+</tr>
+<tr>
+<td>Q-K-T-02</td>
+<td>What is the front door — single domain, multi-region, CDN, GSLB?</td>
+<td>Tells you where load gens should sit</td>
+</tr>
+<tr>
+<td>Q-K-T-03</td>
+<td>Are there CAPTCHAs, WAF challenges, or bot-detection on the flows we'll test?</td>
+<td>Akamai / Cloudflare / DataDome / Imperva will block load — needs allowlist or impersonation</td>
+</tr>
+<tr>
+<td>Q-K-T-04</td>
+<td>What's the auth model — basic, OAuth, SAML, mTLS, SSO via IdP?</td>
+<td>Auth handling is the #1 script-development time sink</td>
+</tr>
+<tr>
+<td>Q-K-T-05</td>
+<td>What protocols are in play besides HTTPS — WebSocket, gRPC, MQTT, Kafka, SOAP, mainframe screens?</td>
+<td>Most tool stacks default to HTTP only</td>
+</tr>
+<tr>
+<td>Q-K-T-06</td>
+<td>Which 3rd-party services are in the test path (payment, KYC, SMS, email, maps, ads)?</td>
+<td>Rate limits will surprise you mid-run</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Grey areas to raise explicitly in kickoff:</strong></p>
+<ul>
+<li><strong>CAPTCHAs.</strong> Always confirm presence + bypass path. Forgetting this kills entire test runs two weeks in.</li>
+<li><strong>AI / LLM endpoints in the flow.</strong> Variable response times, vendor rate limits per minute, token-based pricing. Often hidden.</li>
+<li><strong>Production traffic patterns.</strong> The peak window of a banking app is the lunch hour; the peak window of an e-commerce app is 6–10 PM. Wrong window = wrong test.</li>
+<li><strong>Shared environment.</strong> If the test env is shared with developers, your results will be noisy. Confirm exclusive windows.</li>
+</ul>
+<h4 id="nfr-sign-off-meeting">NFR sign-off meeting</h4>
+<p><strong>Goal:</strong> convert "we need it to be fast" into measurable, transaction-level targets that someone signs and dates.</p>
+<p><strong>Must walk away with a written, dated document containing:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Peak concurrent users</td>
+<td>With explicit unit: logged-in users vs sessions vs requests-per-second vs vusers</td>
+</tr>
+<tr>
+<td>Peak transactions per second</td>
+<td>Per transaction type, not aggregate</td>
+</tr>
+<tr>
+<td>Response-time SLAs</td>
+<td>P50, P95, P99 separately; not just an average</td>
+</tr>
+<tr>
+<td>Error rate ceiling</td>
+<td>By transaction; by HTTP class (4xx vs 5xx); over what time window</td>
+</tr>
+<tr>
+<td>Peak business window</td>
+<td>Time-of-day, day-of-week, day-of-month, day-of-year</td>
+</tr>
+<tr>
+<td>Growth projection</td>
+<td>12-month and 36-month, separately</td>
+</tr>
+<tr>
+<td>Endurance target</td>
+<td>Sustained load duration (4 hr? 8 hr? 24 hr?) — when memory leaks surface</td>
+</tr>
+<tr>
+<td>Recovery time objective (RTO)</td>
+<td>After failure, max time to resume</td>
+</tr>
+<tr>
+<td>Recovery point objective (RPO)</td>
+<td>Max acceptable data loss</td>
+</tr>
+<tr>
+<td>Acceptance criteria</td>
+<td>Per transaction, the threshold above which the release is blocked</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Common mistakes in the NFR sign-off meeting:</strong></p>
+<ul>
+<li>Accepting "response time should be under 2 seconds" as an SLA. <strong>Whose 2 seconds — P50 or P99? Under what load?</strong> Always pin both.</li>
+<li>Accepting aggregate TPS without per-transaction breakdown. The 80/20 rule applies: 20% of transactions cause 80% of load, and they're not always the obvious ones.</li>
+<li>Letting the meeting end with "we'll send it over." If it isn't written and dated in the meeting, it isn't an NFR — it's a wish.</li>
+<li>Failing to define what happens at 1.5× or 2× peak. Most production incidents happen at unexpected load multiples; the NFR should explicitly say "system must remain stable but degraded at 1.5×; throttle gracefully at 2×."</li>
+</ul>
+<h4 id="critical-flow-identification-meeting">Critical-flow identification meeting</h4>
+<p><strong>Goal:</strong> rank user journeys by business-critical priority and pick the top 5–10 for testing.</p>
+<p><strong>Questions to drive ranking:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Lens</th>
+<th>Question</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Revenue</strong></td>
+<td>What flow generates the most direct revenue per hour?</td>
+<td>Top-3 by revenue impact</td>
+</tr>
+<tr>
+<td><strong>Volume</strong></td>
+<td>What flow has the highest hit count in production logs?</td>
+<td>Top-3 by traffic</td>
+</tr>
+<tr>
+<td><strong>Visibility</strong></td>
+<td>What flow has the most user-visible failure mode? (e.g., checkout)</td>
+<td>Top-3 by reputation impact</td>
+</tr>
+<tr>
+<td><strong>Regulatory</strong></td>
+<td>What flow is required for compliance regardless of traffic? (audit, KYC, statement generation)</td>
+<td>Mandatory inclusions</td>
+</tr>
+<tr>
+<td><strong>Periodic</strong></td>
+<td>What flow runs only on specific cycles? (EOD batch, month-end close, EOY rollover)</td>
+<td>Add to soak / endurance plan</td>
+</tr>
+<tr>
+<td><strong>External</strong></td>
+<td>What flow touches an external vendor and is rate-limited?</td>
+<td>Add to throttling test plan</td>
+</tr>
+<tr>
+<td><strong>Historical</strong></td>
+<td>Which flows have had production incidents in the last 6 months?</td>
+<td>Auto-include in test scope</td>
+</tr>
+<tr>
+<td><strong>Silent-critical</strong></td>
+<td>Which flows fail silently but affect data integrity? (audit logs, replication, idempotency keys)</td>
+<td>Add validation assertions to scripts</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Rule of thumb:</strong> if a business owner cannot tell you the per-hour revenue or per-hour transaction count for a flow, the flow is not yet ranked. Send them away with homework before sign-off.</p>
+<h4 id="scope-definition-meeting">Scope-definition meeting</h4>
+<p><strong>Goal:</strong> lock in what is in scope and, more importantly, what is <strong>out</strong> of scope with the same level of detail.</p>
+<p><strong>In-scope vs out-of-scope clarification questions:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Which environments are in test scope? (Dev / QA / pre-prod / prod-like / prod-replica)</td>
+<td>"Pre-prod" can mean five different things across teams</td>
+</tr>
+<tr>
+<td>What ratio of prod data volume does the test env hold? (1×, 10%, 1%, synthetic-only)</td>
+<td>Index performance shifts dramatically across volumes</td>
+</tr>
+<tr>
+<td>What ratio of prod CPU / RAM / replicas does the test env hold?</td>
+<td>Halving the back-end = halving the throughput; tells you what to extrapolate</td>
+</tr>
+<tr>
+<td>Which test types are in scope? (Load / stress / spike / soak / volume / failover / DR / chaos)</td>
+<td>Each type has its own deliverable — don't promise all five for the price of one</td>
+</tr>
+<tr>
+<td>Are we testing front-end performance (Lighthouse, Core Web Vitals) or back-end only?</td>
+<td>Front-end is a different toolset; bait-and-switch with client is common</td>
+</tr>
+<tr>
+<td>Are mobile / device-specific scenarios in scope?</td>
+<td>Different network throttling, different protocol stack, different geo profiles</td>
+</tr>
+<tr>
+<td>Is the test window inside a change-freeze window or release blackout?</td>
+<td>Schedule risks are best caught now, not three days before</td>
+</tr>
+<tr>
+<td>Who owns test-data cleanup if a script fails mid-run?</td>
+<td>Leftover state breaks the next run; nobody admits ownership later</td>
+</tr>
+<tr>
+<td>Are we coexisting with another team's tests in the same environment?</td>
+<td>Co-tenant noise invalidates your results</td>
+</tr>
+<tr>
+<td>What is the SLA on test-env availability if it goes down mid-test?</td>
+<td>Some clients have 8-hour recovery SLAs on test envs</td>
+</tr>
+</tbody>
+</table>
+<h4 id="test-design-review">Test design review</h4>
+<p><strong>Goal:</strong> peer-validate the test strategy before scripting begins. This catches expensive mistakes when they cost an hour, not a week.</p>
+<p><strong>Items to review:</strong></p>
+<ul>
+<li>Load profile shape: ramp-up rate, hold duration, ramp-down rate, total vusers</li>
+<li>Pacing model: think-time distribution shape, iteration pacing constraints</li>
+<li>Data partitioning across vusers (unique vs shared vs cycle)</li>
+<li>Workload mix: per-transaction TPS targets, matching production ratios</li>
+<li>Success / failure criteria per transaction</li>
+<li>Test types and their objectives explicitly listed</li>
+<li>Risks and assumptions documented</li>
+</ul>
+<p><strong>Peer review checks:</strong></p>
+<ul>
+<li>Does the planned load actually hit the NFR target, or does the math fall short? (Vusers × iterations/min × hit ratio should equal target TPS.)</li>
+<li>Are the assumed think times defensible? (Real prod think times follow lognormal, not uniform.)</li>
+<li>Is there a baseline-establishment run before the main load run?</li>
+<li>Is there a smoke / dry-run plan before the full execution?</li>
+</ul>
+<h4 id="pre-test-infrastructure-walkthrough">Pre-test infrastructure walkthrough</h4>
+<p><strong>Goal:</strong> confirm that the network path, load-gen placement, and access permissions are real and tested.</p>
+<p><strong>Walkthrough checklist:</strong></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Item</th>
+<th>Verified by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Load-gen machines are provisioned + accessible</td>
+<td>NFT lead logs in</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Load gens can reach the target endpoints (telnet / curl probe)</td>
+<td>NFT lead runs the probe</td>
+</tr>
+<tr>
+<td>3</td>
+<td>LB / WAF / CDN have allowlisted load-gen IPs</td>
+<td>Network engineer confirms in writing</td>
+</tr>
+<tr>
+<td>4</td>
+<td>DNS resolution from load gens returns the expected target</td>
+<td>NFT lead runs nslookup</td>
+</tr>
+<tr>
+<td>5</td>
+<td>TLS / cert handshake from load gens succeeds</td>
+<td>NFT lead runs openssl s_client</td>
+</tr>
+<tr>
+<td>6</td>
+<td>NTP is configured and synced on every load gen</td>
+<td>NFT lead confirms; drift logged</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Time zone is correct on load gens (logs will be cross-referenced)</td>
+<td>NFT lead confirms</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Sufficient ephemeral ports on Windows load gens (registry tweak if needed)</td>
+<td>NFT lead confirms</td>
+</tr>
+<tr>
+<td>9</td>
+<td>File-descriptor limits raised on Linux load gens</td>
+<td>NFT lead confirms via ulimit</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Test-data files are placed on each load gen and accessible</td>
+<td>NFT lead confirms</td>
+</tr>
+<tr>
+<td>11</td>
+<td>APM / monitoring access is set up for client side</td>
+<td>Client confirms in writing</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Run-time logs / output paths have free disk space</td>
+<td>NFT lead confirms</td>
+</tr>
+</tbody>
+</table>
+<h4 id="test-report-review">Test report review</h4>
+<p><strong>Goal:</strong> present findings; secure acknowledgement (or contest) of each; agree on action owners.</p>
+<p><strong>Report contents (use as agenda):</strong></p>
+<ol>
+<li><strong>Executive summary</strong> — pass / fail per critical flow; one sentence each</li>
+<li><strong>NFR compliance table</strong> — per transaction: target vs measured P50/P95/P99/error rate</li>
+<li><strong>Critical findings</strong> — issues that block release, with evidence and recommended action</li>
+<li><strong>Major findings</strong> — issues that degrade performance, with workarounds</li>
+<li><strong>Minor findings</strong> — issues that are observable but not impactful</li>
+<li><strong>Trends</strong> — comparison against any prior run baseline</li>
+<li><strong>Risks and assumptions encountered during execution</strong></li>
+<li><strong>Recommended next steps</strong> — owners, ETAs, retest scope</li>
+</ol>
+<p><strong>Discussion discipline:</strong></p>
+<ul>
+<li>One finding at a time</li>
+<li>Each finding must end with: owner, severity, agreed action, retest scope, ETA</li>
+<li>Findings without owners go in a "rejected — needs business decision" bucket; do not let them disappear</li>
+<li>If the client disputes a finding, log it as a dispute with their stated reasoning — don't argue; capture and circle back with evidence</li>
+</ul>
+<h4 id="defect-triage-meeting">Defect triage meeting</h4>
+<p><strong>Goal:</strong> for each defect, agree severity, owner, fix timeline, and retest condition.</p>
+<p><strong>Per-defect template:</strong></p>
+<ul>
+<li>Defect ID + title</li>
+<li>Symptoms observed (with evidence — graph, log line, transaction ID)</li>
+<li>Suspected root cause (with confidence: low / medium / high)</li>
+<li>Severity per the <a href="#severity-rubric">severity rubric</a></li>
+<li>Owner — a named person, not a team</li>
+<li>Fix ETA</li>
+<li>Retest scope: which transaction(s), at what load, for how long</li>
+<li>Acceptance criteria for retest pass</li>
+</ul>
+<p><strong>Discipline:</strong></p>
+<ul>
+<li>Severity is set by the impact, not by the politics. A "high" cannot be downgraded to "medium" because the fix is hard.</li>
+<li>"Cannot reproduce" is not a closure reason during NFT. Defects that cannot be reproduced get monitored conditions and retested.</li>
+</ul>
+<h4 id="re-test-sign-off-meeting">Re-test sign-off meeting</h4>
+<p><strong>Goal:</strong> confirm whether the retest passed and whether the release is unblocked.</p>
+<p><strong>Acceptance gates:</strong></p>
+<ul>
+<li>Each previously failed transaction now meets its NFR target — confirmed in writing</li>
+<li>No new regressions in transactions that were previously passing</li>
+<li>Evidence (graphs, log snippets, transaction IDs) attached to the sign-off</li>
+<li>If partial pass, scope of remaining defects + agreed mitigation</li>
+<li>Named decision-maker signs the go / no-go statement</li>
+</ul>
+<hr />
+<h3 id="nfr-question-bank">NFR question bank</h3>
+<p>Organized by NFR category. Take the relevant subset to each meeting. Every question has a <strong>why</strong> so you can defend it under pushback.</p>
+<h4 id="performance-nfrs">Performance NFRs</h4>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Question</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q-NFR-P-01</td>
+<td>What is the peak concurrent user target — in what unit? (logged-in users / sessions / vusers / TPS)</td>
+<td>Unit mismatch is the #1 reason NFRs are unmeasurable</td>
+</tr>
+<tr>
+<td>Q-NFR-P-02</td>
+<td>What is the peak TPS target broken down per transaction?</td>
+<td>Aggregate TPS hides the high-cost transactions</td>
+</tr>
+<tr>
+<td>Q-NFR-P-03</td>
+<td>Per transaction: what is the P50, P95, P99 response-time target?</td>
+<td>P50 alone is misleading; P99 is where SLOs live</td>
+</tr>
+<tr>
+<td>Q-NFR-P-04</td>
+<td>What is the acceptable error rate ceiling, by transaction, by HTTP class?</td>
+<td>5xx vs 4xx have different meanings; aggregate hides both</td>
+</tr>
+<tr>
+<td>Q-NFR-P-05</td>
+<td>What is the peak window — time-of-day, day-of-week, day-of-month, day-of-year?</td>
+<td>Wrong window = wrong test</td>
+</tr>
+<tr>
+<td>Q-NFR-P-06</td>
+<td>How long must the system sustain peak load? (15 min? 1 hr? 8 hr?)</td>
+<td>Endurance criteria; memory leaks surface only with duration</td>
+</tr>
+<tr>
+<td>Q-NFR-P-07</td>
+<td>What think-time distribution should the test model? Uniform, exponential, lognormal, recorded?</td>
+<td>Wrong distribution = wrong serialization on locks</td>
+</tr>
+<tr>
+<td>Q-NFR-P-08</td>
+<td>Are response-payload-size targets in scope?</td>
+<td>Bandwidth-heavy responses can saturate LB before app does</td>
+</tr>
+</tbody>
+</table>
+<h4 id="capacity-nfrs">Capacity NFRs</h4>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Question</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q-NFR-C-01</td>
+<td>What is the 12-month load projection? 36-month?</td>
+<td>Capacity tests must hit the future, not just today</td>
+</tr>
+<tr>
+<td>Q-NFR-C-02</td>
+<td>At what load multiplier must the system remain stable but degraded? (1.5×? 2×?)</td>
+<td>"Stress" test scope; sets the upper test bound</td>
+</tr>
+<tr>
+<td>Q-NFR-C-03</td>
+<td>At what load multiplier is graceful degradation acceptable (queueing, rate-limiting, friendly errors)?</td>
+<td>"Spike" test scope</td>
+</tr>
+<tr>
+<td>Q-NFR-C-04</td>
+<td>At what load multiplier is the system allowed to fail outright?</td>
+<td>Defines the disaster threshold; legitimately useful number</td>
+</tr>
+<tr>
+<td>Q-NFR-C-05</td>
+<td>What is the expected mix of read vs write operations?</td>
+<td>Wrong mix = wrong DB tuning recommendations</td>
+</tr>
+</tbody>
+</table>
+<h4 id="availability-nfrs">Availability NFRs</h4>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Question</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q-NFR-A-01</td>
+<td>What is the contractual uptime SLA? (99.9%? 99.95%? 99.99%?)</td>
+<td>Pin the number of minutes per month</td>
+</tr>
+<tr>
+<td>Q-NFR-A-02</td>
+<td>What is the RTO (recovery time objective) after failure?</td>
+<td>Sets failover test acceptance</td>
+</tr>
+<tr>
+<td>Q-NFR-A-03</td>
+<td>What is the RPO (recovery point objective)?</td>
+<td>Sets DR / data-loss test acceptance</td>
+</tr>
+<tr>
+<td>Q-NFR-A-04</td>
+<td>What are the planned maintenance windows? Is the test allowed to coincide?</td>
+<td>Schedule-risk surfacing</td>
+</tr>
+<tr>
+<td>Q-NFR-A-05</td>
+<td>Is there a documented graceful-degradation strategy under partial failure?</td>
+<td>Tells you what to test in the chaos / failover suite</td>
+</tr>
+</tbody>
+</table>
+<h4 id="endurance-nfrs">Endurance NFRs</h4>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Question</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q-NFR-E-01</td>
+<td>What is the maximum continuous load duration in production? (peak hour? 8 hours? 24 hours?)</td>
+<td>Sets soak duration</td>
+</tr>
+<tr>
+<td>Q-NFR-E-02</td>
+<td>What is the acceptable memory growth per hour under sustained load?</td>
+<td>Memory leaks; if not specified, lean to zero growth</td>
+</tr>
+<tr>
+<td>Q-NFR-E-03</td>
+<td>Are nightly batch jobs in scope? Backups? Index rebuilds?</td>
+<td>They hit the same DB during a soak window</td>
+</tr>
+<tr>
+<td>Q-NFR-E-04</td>
+<td>What is the rotation strategy for logs, temp files, caches during a long run?</td>
+<td>Disk exhaustion silently kills 4-hour soaks</td>
+</tr>
+</tbody>
+</table>
+<h4 id="scalability-nfrs">Scalability NFRs</h4>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Question</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q-NFR-S-01</td>
+<td>What is the vertical scale ceiling? (max CPU / RAM per node)</td>
+<td>Tells you when to push horizontal</td>
+</tr>
+<tr>
+<td>Q-NFR-S-02</td>
+<td>What triggers horizontal scale-out? (CPU %? queue length? custom metric?)</td>
+<td>Tests must validate the trigger fires correctly</td>
+</tr>
+<tr>
+<td>Q-NFR-S-03</td>
+<td>What is the scale-out latency — how long from trigger to new capacity online?</td>
+<td>Affects spike-test acceptance</td>
+</tr>
+<tr>
+<td>Q-NFR-S-04</td>
+<td>Is scale-in (de-provisioning) tested too?</td>
+<td>Often skipped; causes cost surprises</td>
+</tr>
+<tr>
+<td>Q-NFR-S-05</td>
+<td>Is the system tested for cold-cache behavior post scale-out?</td>
+<td>New instances arrive cold; user-visible during ramp</td>
+</tr>
+</tbody>
+</table>
+<h4 id="recoverability-nfrs">Recoverability NFRs</h4>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Question</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q-NFR-R-01</td>
+<td>What is the documented failover procedure for each tier? (web → app → DB)</td>
+<td>Tells you what to script for failover testing</td>
+</tr>
+<tr>
+<td>Q-NFR-R-02</td>
+<td>What is the failback procedure once the primary recovers?</td>
+<td>Often forgotten; failback is its own performance event</td>
+</tr>
+<tr>
+<td>Q-NFR-R-03</td>
+<td>What is the acceptable data-loss bound during failover?</td>
+<td>Validates RPO under real load</td>
+</tr>
+<tr>
+<td>Q-NFR-R-04</td>
+<td>Are there active-active or active-passive configurations?</td>
+<td>Different test approaches each</td>
+</tr>
+<tr>
+<td>Q-NFR-R-05</td>
+<td>Is graceful in-flight transaction handling required on failover?</td>
+<td>Sets the bar very high; needs separate test</td>
+</tr>
+</tbody>
+</table>
+<h4 id="security-nfrs">Security NFRs</h4>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Question</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q-NFR-SEC-01</td>
+<td>What TLS version and cipher suites are required?</td>
+<td>Stricter ciphers cost more CPU; affects throughput</td>
+</tr>
+<tr>
+<td>Q-NFR-SEC-02</td>
+<td>Is OCSP stapling enabled?</td>
+<td>Disabled stapling adds latency per handshake</td>
+</tr>
+<tr>
+<td>Q-NFR-SEC-03</td>
+<td>Is mTLS required from the load gens?</td>
+<td>Adds handshake cost; requires cert provisioning</td>
+</tr>
+<tr>
+<td>Q-NFR-SEC-04</td>
+<td>What is the credential rotation cadence during a long test?</td>
+<td>Tokens expire mid-soak; need refresh logic in script</td>
+</tr>
+<tr>
+<td>Q-NFR-SEC-05</td>
+<td>Are there WAF rules that may rate-limit our load?</td>
+<td>Surprises a quarter of all engagements</td>
+</tr>
+<tr>
+<td>Q-NFR-SEC-06</td>
+<td>Are load gens allowlisted at WAF / Akamai / Cloudflare?</td>
+<td>Non-allowlisted load = 403 floods looking like app errors</td>
+</tr>
+<tr>
+<td>Q-NFR-SEC-07</td>
+<td>What PII handling rules apply to test data?</td>
+<td>Masking, synthetic data, or production-derived under DPA</td>
+</tr>
+</tbody>
+</table>
+<h4 id="compliance-nfrs">Compliance NFRs</h4>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Question</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q-NFR-COM-01</td>
+<td>What regulatory regimes apply? (PCI DSS, HIPAA, GDPR, RBI, SOX, FedRAMP)</td>
+<td>Constrains data, geo of load gens, retention</td>
+</tr>
+<tr>
+<td>Q-NFR-COM-02</td>
+<td>Is test data required to be synthetic, masked, or anonymized?</td>
+<td>Affects data factory design</td>
+</tr>
+<tr>
+<td>Q-NFR-COM-03</td>
+<td>Are there geo-residency constraints on where load gens can sit?</td>
+<td>Cross-border load may itself be a compliance issue</td>
+</tr>
+<tr>
+<td>Q-NFR-COM-04</td>
+<td>Is audit logging required to validate during the test?</td>
+<td>Adds assertions to the script</td>
+</tr>
+<tr>
+<td>Q-NFR-COM-05</td>
+<td>Is performance evidence retention required? (run logs, reports kept for N years)</td>
+<td>Affects archival plan</td>
+</tr>
+</tbody>
+</table>
+<h4 id="geographic-network-device-nfrs">Geographic / network / device NFRs</h4>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Question</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q-NFR-G-01</td>
+<td>Where are real users — by region, by ISP, by device class?</td>
+<td>Load-gen placement should mirror real distribution</td>
+</tr>
+<tr>
+<td>Q-NFR-G-02</td>
+<td>What is the network condition mix? (wired / wifi / 4G / 5G / rural broadband / dial-up)</td>
+<td>Latency injection at load gen may be needed</td>
+</tr>
+<tr>
+<td>Q-NFR-G-03</td>
+<td>What is the device mix? (desktop / mobile / tablet / IoT / kiosk)</td>
+<td>Affects payload size assumptions</td>
+</tr>
+<tr>
+<td>Q-NFR-G-04</td>
+<td>What browser mix? Real user-agent strings?</td>
+<td>Some apps gate on User-Agent; recording one is dangerous</td>
+</tr>
+<tr>
+<td>Q-NFR-G-05</td>
+<td>What is the typical concurrent-user-per-region peak ratio?</td>
+<td>Helps partition load across geo load gens</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h3 id="critical-flow-identification-question-library">Critical-flow identification — question library</h3>
+<p>Use these to rank flows. Output is a top-10 list with rationale.</p>
+<table>
+<thead>
+<tr>
+<th>Lens</th>
+<th>Question</th>
+<th>Trigger to include</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Revenue</td>
+<td>What is the per-hour revenue this flow generates?</td>
+<td>Top 3 by revenue go in</td>
+</tr>
+<tr>
+<td>Volume</td>
+<td>What is the per-hour hit count in prod logs?</td>
+<td>Top 3 by volume go in</td>
+</tr>
+<tr>
+<td>Visibility</td>
+<td>Which flow has the most user-visible failure mode?</td>
+<td>Reputation-critical flows (checkout, login, search) go in</td>
+</tr>
+<tr>
+<td>Regulatory</td>
+<td>Which flow is required for compliance regardless of traffic?</td>
+<td>KYC, audit, statement gen — auto-include</td>
+</tr>
+<tr>
+<td>Periodic</td>
+<td>Which flows fire only on specific cycles? (EOD, month-end, EOY)</td>
+<td>Add to soak / endurance plan</td>
+</tr>
+<tr>
+<td>External</td>
+<td>Which flows touch a rate-limited vendor?</td>
+<td>Test vs sandbox or with raised limits</td>
+</tr>
+<tr>
+<td>Historical</td>
+<td>Which flows have had production incidents in the last 6 months?</td>
+<td>Auto-include</td>
+</tr>
+<tr>
+<td>Silent</td>
+<td>Which flows fail silently but corrupt state? (idempotency, audit logs, replication)</td>
+<td>Add validation assertions</td>
+</tr>
+<tr>
+<td>Edge cases</td>
+<td>What happens on retry / partial failure / timeout?</td>
+<td>Often missed; deserves dedicated negative testing</td>
+</tr>
+<tr>
+<td>User journey</td>
+<td>What is the most common user path end-to-end (login → … → logout)?</td>
+<td>Realistic mixed-load scenario</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Rule of thumb:</strong> if a flow lacks a per-hour count or per-hour revenue number, it is <strong>not ranked</strong>. Send the business owner away with homework and revisit before sign-off.</p>
+<hr />
+<h3 id="test-scope-design-question-library">Test scope design — question library</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Question</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q-SCOPE-01</td>
+<td>What environments are in scope?</td>
+<td>"Pre-prod" can mean five different things</td>
+</tr>
+<tr>
+<td>Q-SCOPE-02</td>
+<td>Test-env data volume vs prod? (1×, 10%, 1%, synthetic-only)</td>
+<td>Index performance shifts with cardinality</td>
+</tr>
+<tr>
+<td>Q-SCOPE-03</td>
+<td>Test-env infrastructure vs prod? (CPU, RAM, replicas, DB size)</td>
+<td>Sets the extrapolation factor for findings</td>
+</tr>
+<tr>
+<td>Q-SCOPE-04</td>
+<td>Which test types are in scope? (load / stress / spike / soak / volume / failover / DR / chaos)</td>
+<td>Each is its own deliverable</td>
+</tr>
+<tr>
+<td>Q-SCOPE-05</td>
+<td>What are the test windows (start / end / blackout periods)?</td>
+<td>Schedule conflicts are best caught now</td>
+</tr>
+<tr>
+<td>Q-SCOPE-06</td>
+<td>Is the env shared with other teams during the test window?</td>
+<td>Co-tenant noise invalidates results</td>
+</tr>
+<tr>
+<td>Q-SCOPE-07</td>
+<td>Who owns test-data cleanup on failure?</td>
+<td>Leftover state breaks the next run</td>
+</tr>
+<tr>
+<td>Q-SCOPE-08</td>
+<td>What is the test-env recovery SLA if it crashes mid-test?</td>
+<td>Some clients have 8-hour SLAs on non-prod</td>
+</tr>
+<tr>
+<td>Q-SCOPE-09</td>
+<td>What is the maximum total test duration the env can sustain?</td>
+<td>Limits soak length</td>
+</tr>
+<tr>
+<td>Q-SCOPE-10</td>
+<td>Is front-end performance (Lighthouse, Web Vitals) in scope or only back-end?</td>
+<td>Different toolset; common scope creep</td>
+</tr>
+<tr>
+<td>Q-SCOPE-11</td>
+<td>Are mobile / IoT / kiosk scenarios in scope?</td>
+<td>Different protocol stacks, different geos</td>
+</tr>
+<tr>
+<td>Q-SCOPE-12</td>
+<td>Is the result expected before / during / after a release window?</td>
+<td>Affects urgency and report shape</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h3 id="grey-areas-commonly-forgotten-before-a-test">Grey areas commonly forgotten before a test</h3>
+<p>These items, missed before kickoff, are responsible for an outsized share of "test failed for non-app reasons" outcomes.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Grey area</th>
+<th>Consequence when forgotten</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Retry behavior on failure.</strong> Does the app retry? With backoff? With idempotency keys?</td>
+<td>Retries inflate apparent throughput and hide the real error rate; you'll report passing numbers that mask a broken back end</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>3rd-party rate limits.</strong> SMS providers, KYC, payment gateways, mapping APIs, ad networks.</td>
+<td>Vendor cuts you off mid-run; entire test wasted; client annoyed</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Prod batch / cron / ETL schedules.</strong> Anything firing during your test window</td>
+<td>You compete with batch jobs you didn't account for; results unreproducible</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Think-time distribution shape.</strong> Uniform vs lognormal vs recorded</td>
+<td>Wrong shape = wrong contention patterns; tuning recommendations are wrong</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Browser cache behavior.</strong> Real users get 304s; replay re-downloads everything</td>
+<td>Inflated bandwidth, inflated LB CPU, wrong tuning</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Cold-cache vs warm-cache testing.</strong> Test always starts cold; prod always runs warm</td>
+<td>Penalizes the app for behavior real users never see</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>Stickiness mechanism.</strong> Cookie? IP? None? What's the timeout?</td>
+<td>Wrong vuser model: cookie stickiness = vuser must persist; IP stickiness = NAT issues from load gen</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong>CAPTCHA / WAF / bot detection</strong> on the flow path</td>
+<td>Tests fail with 403s looking like app errors</td>
+</tr>
+<tr>
+<td>9</td>
+<td><strong>Active feature flags / A/B tests / experiments</strong> during the run</td>
+<td>Traffic split changes mid-run; results unreproducible</td>
+</tr>
+<tr>
+<td>10</td>
+<td><strong>Data cleanup ownership on script failure</strong></td>
+<td>Half-completed transactions break the next run; nobody admits ownership</td>
+</tr>
+<tr>
+<td>11</td>
+<td><strong>Time zone of the test window.</strong> Client says "6 PM" — whose 6 PM?</td>
+<td>12-hour offset = test runs against actual prod peak by accident</td>
+</tr>
+<tr>
+<td>12</td>
+<td><strong>Test data cardinality vs prod.</strong> 1,000 test products vs 1M prod products</td>
+<td>Wildly different index performance; tuning recommendations land wrong</td>
+</tr>
+<tr>
+<td>13</td>
+<td><strong>Environment sharing with other teams' tests</strong></td>
+<td>Another team's regression run pollutes your numbers</td>
+</tr>
+<tr>
+<td>14</td>
+<td><strong>CDN / edge caching in prod that doesn't exist in test env</strong></td>
+<td>Test bypasses caching layer; measures the wrong tier</td>
+</tr>
+<tr>
+<td>15</td>
+<td><strong>Auth token expiry vs scenario duration</strong></td>
+<td>Token expires mid-soak; 401 flood looks like an app failure</td>
+</tr>
+<tr>
+<td>16</td>
+<td><strong>Log levels on app servers in test env</strong></td>
+<td>DEBUG/TRACE logging that doesn't exist in prod skews results</td>
+</tr>
+<tr>
+<td>17</td>
+<td><strong>Browser cache headers in HAR replay</strong></td>
+<td>Re-recorded HAR re-downloads everything; bandwidth saturation is artificial</td>
+</tr>
+<tr>
+<td>18</td>
+<td><strong>DNS caching by the load-gen language runtime</strong> (Java caches DNS forever by default)</td>
+<td>First iteration includes DNS; subsequent ones don't; cost is masked</td>
+</tr>
+<tr>
+<td>19</td>
+<td><strong>Connection-pool sizes</strong> (app server, DB, HTTP client) under your planned load</td>
+<td>The #1 cause of production-load incidents</td>
+</tr>
+<tr>
+<td>20</td>
+<td><strong>What happens on the load-gen side at peak ephemeral port use</strong></td>
+<td>Windows load gens silently exhaust ports at ~28k connections</td>
+</tr>
+<tr>
+<td>21</td>
+<td><strong>NTP sync across multiple load gens</strong></td>
+<td>Drift = "concurrent" users are not concurrent; ramp graphs are wrong</td>
+</tr>
+<tr>
+<td>22</td>
+<td><strong>Load-gen geographic placement vs target server</strong></td>
+<td>Mumbai load gen to US prod = 220 ms baseline; you measure speed of light</td>
+</tr>
+<tr>
+<td>23</td>
+<td><strong>Load-gen logging verbosity</strong> (VuGen Extended Log = Yes is a CPU killer)</td>
+<td>Reported slowdowns are the <em>test</em> slowing down, not the app</td>
+</tr>
+<tr>
+<td>24</td>
+<td><strong>SSL session resumption.</strong> Real browsers resume; load gens often don't</td>
+<td>Over-measured TLS handshake cost; over-tune the wrong tier</td>
+</tr>
+<tr>
+<td>25</td>
+<td><strong>Connection keep-alive timeouts.</strong> LB closes idle at 30 s; script holds 2 min</td>
+<td>First request after idle gets new TCP handshake; spike masquerades as app slowdown</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h3 id="monitoring-checklist-during-the-test">Monitoring checklist during the test</h3>
+<p>The test is running. You have one chance to capture evidence in real time. Use the checklist below per phase; keep <a href="#critical-metrics-by-layer">critical metrics by layer</a> visible on a second monitor.</p>
+<h4 id="phase-pre-test-baseline">Phase: pre-test baseline</h4>
+<p>Run <strong>before</strong> the load test fires, for 5–10 minutes, at zero load. Establishes "what does idle look like."</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Why</th>
+<th>Capture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Application servers idle CPU, RAM, GC pattern</td>
+<td>Anchors any growth attributed to load</td>
+<td>Screenshot or APM export</td>
+</tr>
+<tr>
+<td>DB idle: connection count, slow query count, lock waits</td>
+<td>Anchors DB-tier deltas</td>
+<td>Screenshot</td>
+</tr>
+<tr>
+<td>LB idle: active connections, request rate</td>
+<td>Reveals "background noise" (other tenants, health checks)</td>
+<td>Screenshot</td>
+</tr>
+<tr>
+<td>Load-gen idle: CPU, RAM, ephemeral port count, FD count</td>
+<td>Confirms generators are not pre-loaded</td>
+<td>Screenshot</td>
+</tr>
+<tr>
+<td>Network path: ping RTT, traceroute, DNS resolution time</td>
+<td>Anchors any network-tier deltas</td>
+<td>Saved log</td>
+</tr>
+<tr>
+<td>APM dashboards loaded and confirmed accessible</td>
+<td>"Add a window during a fire" is too late</td>
+<td>Bookmark each tab</td>
+</tr>
+<tr>
+<td>Time on every machine within 100 ms via NTP</td>
+<td>Cross-tier log correlation requires it</td>
+<td>NTP query screenshot</td>
+</tr>
+<tr>
+<td>Disk space free on load gens + log targets</td>
+<td>Soak / endurance kills come from full disks</td>
+<td>df / Get-Volume output</td>
+</tr>
+<tr>
+<td>Test data files placed, row counts correct</td>
+<td>Last chance to catch data exhaustion before run</td>
+<td>Row count printed</td>
+</tr>
+</tbody>
+</table>
+<h4 id="phase-ramp-up">Phase: ramp-up</h4>
+<p>Watch live. Most "test failures" surface here, not in steady state.</p>
+<table>
+<thead>
+<tr>
+<th>Watch for</th>
+<th>Likely cause</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Errors spike before reaching target vuser count</td>
+<td>Auth / data exhaustion, allowlist gap, vendor rate limit hit</td>
+<td>Abort and investigate before wasting the full run</td>
+</tr>
+<tr>
+<td>Response time climbs steeply (not gently) with vusers</td>
+<td>Connection pool saturated; GC kicking in too early; thread pool full</td>
+<td>Capture exact vuser count at inflection point</td>
+</tr>
+<tr>
+<td>Throughput plateaus before vuser target</td>
+<td>Saturation point reached; system can't scale linearly</td>
+<td>Capture saturation TPS; this is the practical capacity</td>
+</tr>
+<tr>
+<td>GC pause graph shows early Full GCs</td>
+<td>Heap sized wrong, allocation rate too high</td>
+<td>Pull GC log; do not tune yet — capture state</td>
+</tr>
+<tr>
+<td>LB shows 502 / 504 even with low load</td>
+<td>Health-check failures, upstream timeouts</td>
+<td>Coordinate with ops in real time</td>
+</tr>
+<tr>
+<td>Load-gen CPU &gt; 70% well before target</td>
+<td>Load gens are the bottleneck, not the app</td>
+<td>Stop test; add load gens; restart</td>
+</tr>
+</tbody>
+</table>
+<h4 id="phase-steady-state">Phase: steady state</h4>
+<p>This is where the actual measurement happens. Run for at least 30 minutes; 60+ for soak.</p>
+<table>
+<thead>
+<tr>
+<th>Watch for</th>
+<th>What it tells you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Stable response time over time</strong></td>
+<td>App is in equilibrium; SLO numbers are real</td>
+</tr>
+<tr>
+<td><strong>Slow upward drift in response time</strong></td>
+<td>Memory leak, log rotation pending, queue backlog growing</td>
+</tr>
+<tr>
+<td><strong>Periodic spikes at regular intervals (10–60 s)</strong></td>
+<td>Almost always GC; sometimes log rotation; sometimes scheduled job</td>
+</tr>
+<tr>
+<td><strong>Saw-tooth pattern in heap utilization</strong></td>
+<td>Healthy GC; spikes between teeth are pause times</td>
+</tr>
+<tr>
+<td><strong>Heap floor rising over time</strong></td>
+<td>Memory leak; old-gen not being reclaimed fully</td>
+</tr>
+<tr>
+<td><strong>Error rate stable but non-zero</strong></td>
+<td>Often expected — capture which transactions, which codes</td>
+</tr>
+<tr>
+<td><strong>Error rate climbing</strong></td>
+<td>Real degradation; capture the inflection point</td>
+</tr>
+<tr>
+<td><strong>CPU near 100% on one core but low on others</strong></td>
+<td>Thread serialization, lock contention, single-threaded path</td>
+</tr>
+<tr>
+<td><strong>Network retransmit rate above 0.1%</strong></td>
+<td>Network is the issue, not the app; percentiles are skewed</td>
+</tr>
+<tr>
+<td><strong>DB connection pool at 100% used</strong></td>
+<td>The #1 cause of production-load incidents in your career</td>
+</tr>
+<tr>
+<td><strong>Slow queries appearing only under load</strong></td>
+<td>Index missing, statistics stale, plan flipped</td>
+</tr>
+<tr>
+<td><strong>Stuck threads / hung connections in app server</strong></td>
+<td>Deadlock or downstream timeout; thread-dump capture window</td>
+</tr>
+<tr>
+<td><strong>Cache hit ratio dropping</strong></td>
+<td>Cache eviction pressure; capacity vs working-set mismatch</td>
+</tr>
+</tbody>
+</table>
+<h4 id="phase-cool-down">Phase: cool-down</h4>
+<p>After ramp-down. Often skipped — has hidden value.</p>
+<table>
+<thead>
+<tr>
+<th>Watch for</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Connection counts returning to baseline</td>
+<td>Confirms no leaked connections; if not, leak in app or in test</td>
+</tr>
+<tr>
+<td>Response time returning to baseline</td>
+<td>Confirms system is not in degraded post-load state</td>
+</tr>
+<tr>
+<td>GC settling to background activity</td>
+<td>Confirms heap is not stuck in degraded state</td>
+</tr>
+<tr>
+<td>Errors continue after ramp-down ends</td>
+<td>Queues are still draining; capture how long</td>
+</tr>
+<tr>
+<td>Disk usage on load gens</td>
+<td>Often forgotten; logs may have grown alarmingly</td>
+</tr>
+<tr>
+<td>Time stamps end cleanly across all tiers</td>
+<td>Correlation across tiers requires it</td>
+</tr>
+</tbody>
+</table>
+<h4 id="phase-post-test">Phase: post-test</h4>
+<p>Within the hour after the run ends.</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Snapshot all dashboards (APM, infra, LB, DB) to PDF or image</td>
+<td>Dashboards may auto-refresh and lose state</td>
+</tr>
+<tr>
+<td>Save load-gen logs to durable storage</td>
+<td>Default temp folders get cleaned</td>
+</tr>
+<tr>
+<td>Export the Analysis raw data to .lrr / Locust CSV / database</td>
+<td>Required for diff against future runs</td>
+</tr>
+<tr>
+<td>Tag the run with git commit, env config snapshot, test config snapshot</td>
+<td>Provenance for the report</td>
+</tr>
+<tr>
+<td>File any incident-style observations (e.g., LB CPU 100% at 23:14:07)</td>
+<td>Memory fades fast</td>
+</tr>
+<tr>
+<td>Capture all GC logs from app servers if available</td>
+<td>Most important single artifact for back-end diagnosis</td>
+</tr>
+<tr>
+<td>Capture all thread dumps if any thread-related anomaly</td>
+<td>Stuck-thread analysis is impossible without these</td>
+</tr>
+<tr>
+<td>Note infrastructure events during the window (deploys, restarts, alerts)</td>
+<td>Common cause of "anomalies" turning out to be unrelated</td>
+</tr>
+</tbody>
+</table>
+<h4 id="critical-metrics-by-layer">Critical metrics by layer</h4>
+<p>Watch these continuously. Anything above the threshold is a red flag.</p>
+<h5 id="load-generator-the-test-not-the-system-under-test">Load generator (the test, not the system under test)</h5>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Threshold</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vuser count actual vs planned</td>
+<td>±2%</td>
+<td>Drift = scenario error, not app issue</td>
+</tr>
+<tr>
+<td>CPU</td>
+<td>&lt; 70% sustained</td>
+<td>Above this, your latency numbers are wrong, not the app's</td>
+</tr>
+<tr>
+<td>RAM in use</td>
+<td>&lt; 80%</td>
+<td>Swapping = test slowdown reported as app slowdown</td>
+</tr>
+<tr>
+<td>TIME_WAIT socket count (Windows)</td>
+<td>&lt; 28k</td>
+<td>Ephemeral port exhaustion masquerades as connection refused</td>
+</tr>
+<tr>
+<td>File descriptor count (Linux)</td>
+<td>&lt; 70% of ulimit</td>
+<td>Silent degradation above this</td>
+</tr>
+<tr>
+<td>Disk free on log path</td>
+<td>&gt; 5 GB</td>
+<td>Soak tests die at 0</td>
+</tr>
+<tr>
+<td>Outbound bandwidth at NIC</td>
+<td>&lt; 70% of capacity</td>
+<td>Saturated NIC = wrong latency numbers</td>
+</tr>
+</tbody>
+</table>
+<h5 id="network-path">Network path</h5>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Threshold</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TCP retransmits</td>
+<td>&lt; 0.1% of segments</td>
+<td>Above = network issue; will skew tail percentiles</td>
+</tr>
+<tr>
+<td>DNS resolution time</td>
+<td>&lt; 5 ms P95</td>
+<td>Cached after first hit; very-first-iteration cost only</td>
+</tr>
+<tr>
+<td>RTT from load gen to target</td>
+<td>Documented baseline; alert on &gt;20% drift</td>
+<td>Geo / routing change mid-run is rare but devastating</td>
+</tr>
+<tr>
+<td>MSS / MTU mismatch indicators</td>
+<td>Zero</td>
+<td>Black-hole connectivity; rare but maddening</td>
+</tr>
+</tbody>
+</table>
+<h5 id="load-balancer-reverse-proxy">Load balancer / reverse proxy</h5>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Threshold</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Active connections</td>
+<td>&lt; documented LB capacity</td>
+<td>Saturation has cascading effects</td>
+</tr>
+<tr>
+<td>New connections / sec</td>
+<td>Trend stable, no spikes</td>
+<td>Spikes = keep-alive failure or pool churn</td>
+</tr>
+<tr>
+<td>Backend health-check status</td>
+<td>All green</td>
+<td>Health-check thrash will pull capacity in/out unpredictably</td>
+</tr>
+<tr>
+<td>LB CPU</td>
+<td>&lt; 70%</td>
+<td>TLS termination is CPU-heavy; LB-bound throughput is real</td>
+</tr>
+<tr>
+<td>502 / 504 rate</td>
+<td>&lt; 0.05%</td>
+<td>Upstream timeout or downstream refusal; not an app fault per se</td>
+</tr>
+<tr>
+<td>SSL handshake rate</td>
+<td>Compare with new-connection rate</td>
+<td>Mismatch = no session resumption happening</td>
+</tr>
+</tbody>
+</table>
+<h5 id="application-servers-java-net-node-etc">Application servers (Java, .NET, Node, etc.)</h5>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Threshold</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPU per node</td>
+<td>&lt; 70% sustained</td>
+<td>Headroom for GC and spikes</td>
+</tr>
+<tr>
+<td>Heap used after Full GC</td>
+<td>&lt; 75% of -Xmx</td>
+<td>Above = memory pressure; leak likely</td>
+</tr>
+<tr>
+<td>GC pause time per minute (cumulative)</td>
+<td>&lt; 5%</td>
+<td>Above = stop-the-world is eating your throughput</td>
+</tr>
+<tr>
+<td>Thread count</td>
+<td>Stable trend</td>
+<td>Growing = thread leak or pool misconfigured</td>
+</tr>
+<tr>
+<td>HTTP / app-server thread pool utilization</td>
+<td>&lt; 80%</td>
+<td>Above = queueing, P99 will spike</td>
+</tr>
+<tr>
+<td>Open file descriptors</td>
+<td>&lt; 70% of ulimit</td>
+<td>Connection / file leak signal</td>
+</tr>
+<tr>
+<td>Error rate per second (per node)</td>
+<td>Stable trend</td>
+<td>Climbing = node-level issue developing</td>
+</tr>
+</tbody>
+</table>
+<h5 id="database">Database</h5>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Threshold</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Connection pool utilization</td>
+<td>&lt; 80%</td>
+<td>The #1 cause of load-test failures in production-class apps</td>
+</tr>
+<tr>
+<td>Active sessions</td>
+<td>Stable trend</td>
+<td>Growing = sessions leaking, not being returned to pool</td>
+</tr>
+<tr>
+<td>Lock waits / blocking sessions</td>
+<td>&lt; documented norm</td>
+<td>Any growth = contention developing</td>
+</tr>
+<tr>
+<td>Slow query count</td>
+<td>&lt; documented norm</td>
+<td>Plan flips under load are common; capture the SQL</td>
+</tr>
+<tr>
+<td>Buffer cache hit ratio</td>
+<td>&gt; 95% (varies by engine)</td>
+<td>Below = disk-bound; tune indexes</td>
+</tr>
+<tr>
+<td>Disk IOPS</td>
+<td>&lt; provisioned ceiling</td>
+<td>Disk-bound DB silently degrades</td>
+</tr>
+<tr>
+<td>Replica lag</td>
+<td>&lt; acceptable RPO</td>
+<td>Replicas falling behind = read-after-write anomalies</td>
+</tr>
+<tr>
+<td>Deadlock rate</td>
+<td>Zero</td>
+<td>One deadlock is a defect; many is a design issue</td>
+</tr>
+</tbody>
+</table>
+<h5 id="caching-layer-redis-memcached-app-level">Caching layer (Redis, Memcached, app-level)</h5>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Threshold</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hit ratio</td>
+<td>&gt; 90% (depends on use case)</td>
+<td>Below = cache too small or wrong eviction strategy</td>
+</tr>
+<tr>
+<td>Eviction rate</td>
+<td>&lt; documented norm</td>
+<td>Eviction storms = capacity issue developing</td>
+</tr>
+<tr>
+<td>Connection count</td>
+<td>&lt; provisioned max</td>
+<td>Cache pool exhaustion is common under load</td>
+</tr>
+<tr>
+<td>Memory used</td>
+<td>&lt; 80% of capacity</td>
+<td>Sets your eviction-pressure ceiling</td>
+</tr>
+<tr>
+<td>Latency P99 on get / set</td>
+<td>&lt; 5 ms</td>
+<td>Above = the cache is the bottleneck</td>
+</tr>
+</tbody>
+</table>
+<h5 id="operating-system-layer-every-server">Operating system layer (every server)</h5>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Threshold</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPU utilization</td>
+<td>&lt; 70% sustained</td>
+<td>Headroom for spikes</td>
+</tr>
+<tr>
+<td>Run queue length</td>
+<td>&lt; num CPUs</td>
+<td>Above = CPU saturation, latency injection</td>
+</tr>
+<tr>
+<td>Context switch rate</td>
+<td>Stable trend</td>
+<td>Spikes = thread thrashing or interrupt storm</td>
+</tr>
+<tr>
+<td>Free memory / available</td>
+<td>&gt; 10%</td>
+<td>Below = swap risk, GC pressure</td>
+</tr>
+<tr>
+<td>Swap in/out rate</td>
+<td>Zero</td>
+<td>Any nonzero is a red flag for app-server boxes</td>
+</tr>
+<tr>
+<td>Disk I/O wait</td>
+<td>&lt; 10%</td>
+<td>Above = disk-bound; latency injected</td>
+</tr>
+<tr>
+<td>Network errors / drops</td>
+<td>Zero</td>
+<td>Indicates NIC or LRO/TSO issue</td>
+</tr>
+</tbody>
+</table>
+<h4 id="grey-areas-easily-missed-during-the-test">Grey areas easily missed during the test</h4>
+<p>These are the things you take for granted that are actually causing your results to be wrong.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Grey area</th>
+<th>Why it bites</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>SSL session resumption.</strong> Real browsers resume; LR / Locust often don't.</td>
+<td>Your TLS handshake cost is 5–10× what prod users see. Over-tune the wrong tier.</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Keep-alive expiry mismatch.</strong> LB closes idle at 30 s; script holds 2 min.</td>
+<td>First post-idle request gets a new handshake; spike masquerades as app slowdown.</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Cookie jar reset per iteration.</strong> Most generators reset cookies; prod users don't.</td>
+<td>Every iteration is cold-cache user; app cache hit rate is artificial.</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Static asset replay.</strong> HAR includes CSS / JS / images; prod users get 304s.</td>
+<td>Re-downloads inflate bytes-on-wire, LB CPU, network saturation.</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Think-time skew.</strong> Scripted = uniform; real = lognormal.</td>
+<td>Uniform = pulsed load = wrong lock contention behavior.</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Load-gen clock drift.</strong> Spans regions, NTP drift &gt; 200 ms.</td>
+<td>Concurrent users are not concurrent; ramp graphs are wrong.</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>Logging on the load gen</strong> (e.g., VuGen Extended Log = Yes).</td>
+<td>Test slowdown reported as app slowdown.</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong>Geographic placement of load gens.</strong> Mumbai testing US prod at 220 ms RTT.</td>
+<td>Most of your "response time" is speed of light, not app.</td>
+</tr>
+<tr>
+<td>9</td>
+<td><strong>DNS caching by JVM</strong> (60 s default; sometimes forever).</td>
+<td>First iteration cost only; subsequent iterations hide it.</td>
+</tr>
+<tr>
+<td>10</td>
+<td><strong>Connection-pool size on the load-gen-side HTTP client.</strong></td>
+<td>Caps your apparent throughput at the test, not the app.</td>
+</tr>
+<tr>
+<td>11</td>
+<td><strong>Iteration pacing math.</strong> Vusers × iterations/min × hit ratio must equal target TPS.</td>
+<td>Common off-by-2× errors. Validate before run, not after.</td>
+</tr>
+<tr>
+<td>12</td>
+<td><strong>APM sampling rate.</strong> 10% trace sampling means 90% of your problem traces are gone.</td>
+<td>Confirm sampling is 100% for the test window.</td>
+</tr>
+<tr>
+<td>13</td>
+<td><strong>Log levels in the test env.</strong> DEBUG/TRACE logging that doesn't exist in prod.</td>
+<td>Wildly inflated CPU and latency; recommend log-level parity.</td>
+</tr>
+<tr>
+<td>14</td>
+<td><strong>Feature flags / experiments active during the test window.</strong></td>
+<td>Traffic split changes mid-run; results unreproducible.</td>
+</tr>
+<tr>
+<td>15</td>
+<td><strong>Background batch jobs running during the test window.</strong></td>
+<td>You compete with them for CPU, IO, DB. Confirm a freeze.</td>
+</tr>
+<tr>
+<td>16</td>
+<td><strong>Auth token TTL vs test duration.</strong> Token expires mid-run.</td>
+<td>401 flood mid-test looks like an app outage.</td>
+</tr>
+<tr>
+<td>17</td>
+<td><strong>Co-tenant load on shared test env.</strong> Another team's load test.</td>
+<td>Your numbers include their noise. Confirm exclusive window.</td>
+</tr>
+<tr>
+<td>18</td>
+<td><strong>Disk space on app-server log targets.</strong> Soak fills it.</td>
+<td>App stalls or crashes silently mid-soak; not the test's fault but reported as one.</td>
+</tr>
+<tr>
+<td>19</td>
+<td><strong>Snapshot-only views of metrics.</strong> Dashboards refresh and you lose state.</td>
+<td>Always export to PDF / image at critical moments.</td>
+</tr>
+<tr>
+<td>20</td>
+<td><strong>TIME_WAIT exhaustion on Windows load gens</strong> (ephemeral port).</td>
+<td>Apparent "connection refused" with the app being fine.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h3 id="severity-rubric">Severity rubric</h3>
+<p>Use this rubric when classifying observations and defects. Severity is set by impact, not by ease of fix.</p>
+<table>
+<thead>
+<tr>
+<th>Severity</th>
+<th>Definition</th>
+<th>Examples</th>
+<th>Response posture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>CRITICAL</strong></td>
+<td>Production at imminent risk. Release must be blocked.</td>
+<td>App returns 5xx &gt; 5% at planned production peak. Application crashes / OOMs under sustained planned load. Data corruption observed (wrong order amounts, duplicate transactions). Cascading failure: one downstream takes down the whole system.</td>
+<td>Same-day call with client architecture + dev leads. Halt release until resolved.</td>
+</tr>
+<tr>
+<td><strong>HIGH</strong></td>
+<td>Will violate SLO. User-visible impact. Needs fix before release.</td>
+<td>P95 of business-critical transaction &gt; 2× target under planned load. Error rate &gt; 1% on payment / login flows. Throughput plateau below planned peak. GC pauses or thread starvation visible in graphs.</td>
+<td>Findings + tuning recommendations within 24 h. Block release pending fix or accepted mitigation.</td>
+</tr>
+<tr>
+<td><strong>MEDIUM</strong></td>
+<td>Degraded but functional. Workaround possible. Fix in next release acceptable.</td>
+<td>P95 within target; P99 missed. Slow but successful responses on non-critical paths. Memory growth that won't OOM within a 4-hour window. Single-instance hot spot; LB rebalance helps.</td>
+<td>Documented in report with proposed remediation. Conditional release sign-off acceptable.</td>
+</tr>
+<tr>
+<td><strong>LOW</strong></td>
+<td>Observable but not impactful. Nice to fix.</td>
+<td>Static asset cacheability suboptimal. Verbose log lines on hot path adding 5 ms. Misconfigured security/perf headers. Hygienic issues.</td>
+<td>Note in report appendix. Backlog for future sprints.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Anti-patterns to refuse:</strong></p>
+<ul>
+<li>"Can we downgrade this HIGH to MEDIUM because the fix is hard?" — <strong>No.</strong> Severity is impact, not effort.</li>
+<li>"It's intermittent so let's mark it LOW." — <strong>No.</strong> Intermittent under load testing is HIGH or CRITICAL until proven otherwise.</li>
+<li>"We can't reproduce it." — <strong>Not a closure reason.</strong> Add monitoring conditions and retest.</li>
+<li>"It only happens at 1.5× peak, which isn't in scope." — <strong>Verify.</strong> Many NFRs include behavior at 1.5× and 2× peak.</li>
+</ul>
+<hr />
+<h3 id="closing-companion-knowledge-bases">Closing: companion knowledge bases</h3>
+<p>This book covers <strong>prepare and monitor</strong>. The post-test <strong>diagnose</strong> phase deserves its own companion knowledge book, organized by issue cards:</p>
+<ul>
+<li><strong>LoadRunner-specific issues</strong> — mdrv crashes, license exhaustion, <code>web_reg_save_param</code> misses, parameterization rollover, runtime settings drift, snapshot mismatch.</li>
+<li><strong>JVM / GC issues</strong> — CMS full GC, G1 mixed GC pile-up, metaspace OOM, thread leaks, finalizer-queue stalls.</li>
+<li><strong>OS / kernel issues</strong> — TIME_WAIT exhaustion, file-descriptor caps, NUMA imbalance, context-switch storms.</li>
+<li><strong>Network issues</strong> — TCP retransmits, DNS resolution latency, MTU/MSS, ephemeral port exhaustion.</li>
+<li><strong>Load-balancer issues</strong> — sticky-session breakage, health-check thrash, SSL termination CPU, idle keep-alive close.</li>
+<li><strong>Database issues</strong> — connection pool exhaustion, slow queries under load, lock waits, deadlock cascades.</li>
+<li><strong>Caching issues</strong> — Redis eviction storms, cache stampedes.</li>
+<li><strong>Container / k8s issues</strong> — CPU throttling, memory-limit OOMKilled, readiness-probe failure cascades.</li>
+<li><strong>Application server issues</strong> — Tomcat thread pool, IIS app-pool recycle.</li>
+</ul>
+<p>Each diagnosis card follows the same shape: <strong>symptoms → likely root causes (ranked) → confirmation steps → immediate fix → short-term fix → long-term fix → what to ask the client → grey areas you might miss.</strong></p>
+<p>When you build the diagnosis companion, seed it with the issues you have personally seen in the field. Other people's cards are useful; your own are gold.</p>
+<hr />
+<p><strong>Document conventions:</strong></p>
+<ul>
+<li>Every checklist item has a <strong>WHY</strong>; if you can't defend the WHY to a client, drop the item.</li>
+<li>Every grey-area note is a field-tested pain point. Trust them more than theory.</li>
+<li>Severity is impact, never effort.</li>
+<li>"We'll get back to you" is a risk log entry, not a meeting outcome.</li>
+</ul>
+<p><strong>Maintain this book like the lifecycle it describes:</strong> add a grey-area row every time you get burned. Add an NFR question every time a meeting surfaced a gap. Add a critical-flow lens every time you discover a new way to rank importance. In two years this will be the most valuable artifact you own.</p>
+</main>
+</div>
+<script>function _currentTheme(){return document.documentElement.getAttribute('data-theme')==='dark'?'dark':'light';}
+function setTheme(theme){var t=theme==='dark'?'dark':'light';document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('h2l-theme',t);}catch(_){}_renderThemeToggle();}
+function toggleTheme(){setTheme(_currentTheme()==='dark'?'light':'dark');}
+function _renderThemeToggle(){var t=_currentTheme();var icon=document.getElementById('themeToggleIcon');var lbl=document.getElementById('themeToggleLabel');if(icon)icon.textContent=(t==='dark')?'☀️':'🌙';if(lbl)lbl.textContent=(t==='dark')?'Light':'Dark';}
+window.addEventListener('keydown',function(e){if(e.altKey&&(e.key==='t'||e.key==='T')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();toggleTheme();}});
+_renderThemeToggle();
+var headings=Array.from(document.querySelectorAll('main.book h2[id], main.book h3[id]'));
+var tocLinks=Array.from(document.querySelectorAll('aside.toc a'));
+function onScroll(){var y=window.scrollY+80;var active=null;for(var i=0;i<headings.length;i++){if(headings[i].offsetTop<=y)active=headings[i];}tocLinks.forEach(function(a){a.classList.remove('active');});if(active){var m=tocLinks.find(function(a){return a.getAttribute('href')==='#'+active.id;});if(m)m.classList.add('active');}}
+window.addEventListener('scroll',onScroll,{passive:true});onScroll();</script>
+</body></html>

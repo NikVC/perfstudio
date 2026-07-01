@@ -1,0 +1,1651 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <title>HAR → Locust</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    // Set the saved theme BEFORE any CSS/paint so users never see a flash
+    // of the wrong theme on page load. Falls back to "light" (the historical
+    // default) when nothing is stored. Runs synchronously in <head>.
+    (function () {
+      try {
+        var t = localStorage.getItem('h2l-theme');
+        if (t !== 'dark' && t !== 'light') t = 'light';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (_) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+  <style>
+    /* ────────────────────────────────────────────────────────────────────
+       Theme tokens. Driven by `<html data-theme="light|dark">`.
+       The structural CSS below is *light theme by default* (which is how the
+       page has always looked). The dark theme is layered later, gated by
+       `html[data-theme="dark"]`. Inline styles on the param/txn boxes use
+       these variables so they follow the toggle automatically.
+       ──────────────────────────────────────────────────────────────────── */
+    :root, html[data-theme="light"] {
+      --bg-page:       #f2f5fa;
+      --surface-elev:  #ffffff;
+      --surface-inset: #f8fafc;
+      --surface-help:  #eff6ff;
+      --text-1:        #0f172a;
+      --text-2:        #334155;
+      --text-3:        #475569;
+      --text-muted:    #64748b;
+      --text-strong:   #0f172a;
+      --border-soft:   #dce5f1;
+      --border-faint:  #eef2f7;
+      --border-dashed: #c8d5e7;
+      --chip-blue-bg:  #dbeafe;
+      --chip-blue-fg:  #1e3a8a;
+      --chip-green-bg: #d1f4dd;
+      --chip-green-fg: #0f5132;
+      --row-divider:   #eef2f7;
+      --info-fg:       #1d4ed8;
+      --warn-fg:       #b45309;
+      --err-fg:        #b91c1c;
+      --ok-fg:         #0f5132;
+      --kbd-fg:        #b45309;
+      --link-fg:       #1d4ed8;
+    }
+    html[data-theme="dark"] {
+      --bg-page:       #0d1729;
+      --surface-elev:  #182840;
+      --surface-inset: #0f1e38;
+      --surface-help:  rgba(59,130,246,.10);
+      --text-1:        #e8f0fa;
+      --text-2:        #cbd5e1;
+      --text-3:        #94a3b8;
+      --text-muted:    #64748b;
+      --text-strong:   #e8f0fa;
+      --border-soft:   #253652;
+      --border-faint:  #1f2c46;
+      --border-dashed: #2a3a55;
+      --chip-blue-bg:  rgba(59,130,246,.22);
+      --chip-blue-fg:  #93c5fd;
+      --chip-green-bg: rgba(52,211,153,.18);
+      --chip-green-fg: #6ee7b7;
+      --row-divider:   #1f2c46;
+      --info-fg:       #93c5fd;
+      --warn-fg:       #fcd34d;
+      --err-fg:        #fca5a5;
+      --ok-fg:         #34d399;
+      --kbd-fg:        #fcd34d;
+      --link-fg:       #93c5fd;
+    }
+    /* Native form controls (checkboxes, scrollbars) pick the right palette. */
+    html[data-theme="light"] { color-scheme: light; }
+    html[data-theme="dark"]  { color-scheme: dark;  }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+
+    body {
+      display: flex;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 14px; line-height: 1.55;
+      /* FIX 4 — lighter background (#1a2744 instead of #080f1e) */
+      background: #111d33;
+      color: #080f1e;
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 220px; flex-shrink: 0;
+      background: linear-gradient(180deg, #162038 0%, #111d33 100%);
+      border-right: 1px solid #253652;
+      display: flex; flex-direction: column; overflow-y: auto; padding: 0;
+    }
+    .sidebar-logo {
+      padding: 20px 16px 16px; border-bottom: 1px solid #253652;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .logo-icon {
+      width: 36px; height: 36px; border-radius: 8px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; flex-shrink: 0;
+    }
+    .logo-text { font-weight: 700; font-size: 14px; color: #e8f0fa; line-height: 1.2; }
+    .logo-sub  { font-size: 10px; color: #4e6a8a; }
+
+    .nav-section { padding: 12px 8px 4px; }
+    .nav-label { font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: #3a5070; padding: 0 8px; margin-bottom: 4px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 10px; border-radius: 8px; cursor: default;
+      font-size: 13px; color: #4e6a8a; transition: all .15s;
+    }
+    .nav-item.done   { color: #34d399; }
+    .nav-item.active { color: #93c5fd; background: rgba(37,99,235,.18); }
+    .nav-item.error  { color: #f87171; }
+    .nav-icon { font-size: 16px; width: 22px; text-align: center; flex-shrink: 0; }
+    .nav-dot  { width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-left: auto; flex-shrink: 0; opacity: 0; transition: opacity .2s; }
+    .nav-item.done .nav-dot, .nav-item.active .nav-dot, .nav-item.error .nav-dot { opacity: 1; }
+
+    .sidebar-footer { margin-top: auto; padding: 12px 16px; border-top: 1px solid #253652; font-size: 11px; color: #3a5070; }
+
+    .progress-bar  { height: 3px; background: #253652; border-radius: 99px; margin: 8px 16px; }
+    .progress-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg,#2563eb,#7c3aed); transition: width .4s; }
+
+    /* ── Main ── */
+    .main { flex: 1; overflow-y: auto; padding: 24px 28px; }
+
+    .page-header { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+    .page-icon   { width: 48px; height: 48px; border-radius: 12px; background: linear-gradient(135deg,#1e3a8a,#4c1d95); display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; box-shadow: 0 4px 12px rgba(37,99,235,.3); }
+    .page-title  { font-size: 22px; font-weight: 700; color: #e8f0fa; }
+    .page-sub    { font-size: 13px; color: #5a7a9a; margin-top: 2px; }
+
+    /* ── Cards ── */
+    .card {
+      background: linear-gradient(135deg, #182840 0%, #162038 100%);
+      border: 1px solid #253652; border-radius: 12px;
+      padding: 18px 20px; margin-bottom: 14px; position: relative; overflow: hidden;
+    }
+    .card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,transparent,#2563eb 50%,transparent); opacity:0; transition:opacity .3s; }
+    .card.active-card::before { opacity:1; }
+    .card-header { display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
+    .card-icon   { font-size:20px; }
+    .card-title  { font-size:15px; font-weight:600; color:#e8f0fa; flex:1; }
+
+    .badge { font-size:11px; padding:3px 10px; border-radius:99px; border:1px solid; font-weight:500; }
+    .badge.ok     { background:rgba(52,211,153,.1);  border-color:#065f46; color:#34d399; }
+    .badge.err    { background:rgba(248,113,113,.1); border-color:#7f1d1d; color:#fca5a5; }
+    .badge.warn   { background:rgba(252,211,77,.1);  border-color:#78350f; color:#fcd34d; }
+    .badge.active { background:rgba(147,197,253,.1); border-color:#1e3a5f; color:#93c5fd; }
+    .badge.muted  { background:rgba(71,85,105,.1);   border-color:#253652; color:#4e6a8a; }
+
+    /* ── Buttons ── */
+    .btn { padding:8px 16px; border-radius:8px; border:none; font-size:13px; font-weight:600; cursor:pointer; transition:all .15s; display:inline-flex; align-items:center; gap:6px; }
+    .btn:disabled { opacity:.3; cursor:not-allowed; }
+    .btn-primary  { background:linear-gradient(135deg,#1d4ed8,#4338ca); color:#fff; box-shadow:0 2px 8px rgba(29,78,216,.3); }
+    .btn-primary:not(:disabled):hover  { box-shadow:0 4px 12px rgba(29,78,216,.5); transform:translateY(-1px); }
+    .btn-secondary { background:rgba(22,32,56,.9); border:1px solid #253652; color:#8aa4c0; }
+    .btn-secondary:not(:disabled):hover { background:rgba(30,42,70,.9); border-color:#3a5070; }
+    .btn-success { background:linear-gradient(135deg,#059669,#047857); color:#fff; }
+    .btn-success:not(:disabled):hover { box-shadow:0 4px 12px rgba(5,150,105,.4); transform:translateY(-1px); }
+    .btn-danger  { background:rgba(127,29,29,.4); border:1px solid #7f1d1d; color:#fca5a5; }
+    .btn-danger:not(:disabled):hover { background:rgba(153,27,27,.6); }
+    .btn-sm { padding:5px 12px; font-size:12px; }
+    .btn-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+
+    /* ── Status ── */
+    .status { margin-top:10px; font-size:13px; padding:9px 12px; border-radius:7px; display:none; }
+    .status.show { display:block; }
+    .status.ok   { background:rgba(52,211,153,.07); border:1px solid #065f46; color:#34d399; }
+    .status.err  { background:rgba(248,113,113,.07); border:1px solid #7f1d1d; color:#fca5a5; }
+    .status.warn { background:rgba(252,211,77,.07);  border:1px solid #78350f; color:#fcd34d; }
+    .status.info { background:rgba(147,197,253,.07); border:1px solid #1e3a5f; color:#93c5fd; }
+
+    /* ── Drop zone ── */
+    .drop-zone { border:2px dashed #253652; border-radius:10px; padding:28px 20px; text-align:center; cursor:pointer; transition:all .2s; margin-bottom:14px; }
+    .drop-zone:hover,.drop-zone.drag { border-color:#2563eb; background:rgba(37,99,235,.06); }
+    .drop-zone input { display:none; }
+    .drop-icon { font-size:36px; margin-bottom:8px; }
+    .drop-text { color:#5a7a9a; font-size:13px; }
+    .drop-text strong { color:#93c5fd; }
+    .drop-filename { margin-top:6px; font-size:12px; color:#34d399; }
+
+    /* ── Resizable table ─────────────────────────────────────────────────────
+       FIX 2a — columns are resizable via drag on the resize handle            */
+    .table-wrap {
+      max-height:320px; overflow:auto;
+      border:1px solid #253652; border-radius:8px; margin-top:10px;
+    }
+    table { border-collapse:collapse; font-size:12px; table-layout:fixed; min-width:100%; }
+    thead th {
+      position:sticky; top:0; z-index:2;
+      background:#0f1e38; color:#4e6a8a; padding:8px 6px 8px 10px;
+      border-bottom:1px solid #253652; font-weight:600; white-space:nowrap;
+      text-align:left; overflow:hidden; text-overflow:ellipsis;
+      /* resize handle area */ user-select:none;
+    }
+    /* Resize handle — right edge of each th */
+    .th-inner { display:flex; align-items:center; gap:0; width:100%; }
+    .th-label { flex:1; overflow:hidden; text-overflow:ellipsis; }
+    .resize-handle {
+      width:6px; flex-shrink:0; cursor:col-resize;
+      background:transparent; border-right:2px solid #253652;
+      height:18px; border-radius:1px; transition:border-color .15s;
+      margin-left:2px;
+    }
+    .resize-handle:hover, .resize-handle.dragging { border-color:#2563eb; }
+
+    td { padding:7px 10px; border-bottom:1px solid #15263d; vertical-align:middle; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    tr:last-child td { border-bottom:none; }
+    tr:hover td { background:rgba(37,99,235,.06); }
+    /* Allow cell expand on hover via title tooltip */
+
+    .mono { font-family:Consolas,monospace; color:#a5b4fc; }
+    .val-cell { font-family:Consolas,monospace; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:help; }
+    .tag { display:inline-block; font-size:11px; padding:2px 7px; border-radius:4px; font-weight:500; white-space:nowrap; }
+    .tag.pat-a  { background:rgba(134,239,172,.1); color:#86efac; border:1px solid #14532d; }
+    .tag.pat-b  { background:rgba(253,224,71,.1);  color:#fde047; border:1px solid #713f12; }
+    .tag.pat-c  { background:rgba(192,132,252,.1); color:#c084fc; border:1px solid #581c87; }
+    .tag.param  { background:rgba(251,191,36,.1);  color:#fbbf24; border:1px solid #92400e; }
+
+    /* ── Search + toolbar ── */
+    .search-row { display:flex; gap:8px; align-items:center; margin-bottom:10px; flex-wrap:wrap; }
+    .search-input {
+      flex:1; min-width:160px;
+      background:rgba(15,30,56,.9); border:1px solid #253652; border-radius:7px;
+      color:#c8d6e8; padding:6px 12px; font-size:12px; outline:none;
+    }
+    .search-input:focus { border-color:#2563eb; }
+    .search-input::placeholder { color:#3a5070; }
+
+    /* ── Script preview ── */
+    .script-box { background:#0a1628; border:1px solid #253652; border-radius:8px; padding:14px; font-family:Consolas,monospace; font-size:12px; color:#7dd3fc; max-height:320px; overflow-y:auto; white-space:pre; margin-top:10px; line-height:1.6; }
+
+    /* ── Execution log ── */
+    .log-list { max-height:180px; overflow-y:auto; }
+    .log-row  { display:flex; gap:10px; padding:6px 0; border-bottom:1px solid #15263d; font-size:12px; }
+    .log-row:last-child { border-bottom:none; }
+    .log-ts   { white-space:nowrap; color:#3a5070; font-family:Consolas,monospace; }
+    .log-step { white-space:nowrap; font-weight:600; }
+    .log-ok   { color:#34d399; }
+    .log-fail { color:#f87171; }
+    .log-msg  { flex:1; color:#5a7a9a; }
+
+    .detail-json { background:#0a1628; border-radius:6px; padding:8px; font-family:Consolas,monospace; font-size:11px; color:#4e6a8a; max-height:100px; overflow-y:auto; margin-top:8px; white-space:pre-wrap; display:none; }
+    .detail-json.show { display:block; }
+
+    .locust-link { display:none; margin-top:10px; background:linear-gradient(135deg,#059669,#047857); color:#fff; padding:10px 18px; border-radius:8px; text-decoration:none; font-weight:600; font-size:13px; box-shadow:0 2px 8px rgba(5,150,105,.4); align-items:center; gap:6px; }
+    .locust-link.show { display:inline-flex; }
+    .locust-link:hover { box-shadow:0 4px 14px rgba(5,150,105,.6); }
+
+    .csv-chip { display:inline-flex; align-items:center; gap:5px; background:rgba(251,191,36,.1); border:1px solid #78350f; color:#fbbf24; padding:3px 10px; border-radius:99px; font-size:11px; }
+    .sep { height:1px; background:#253652; margin:20px 0; }
+    .muted { color:#4e6a8a; font-size:12px; }
+    .mt-2  { margin-top:8px; }
+    .param-box { margin-top:14px; padding:14px; background:rgba(251,191,36,.04); border:1px solid #78350f; border-radius:8px; }
+    .param-box-title { font-size:13px; font-weight:600; color:#fbbf24; margin-bottom:8px; }
+    .param-box-desc  { font-size:12px; color:#78716c; margin-bottom:10px; }
+    .file-list { margin-top:10px; display:flex; gap:6px; flex-wrap:wrap; }
+    .file-chip { display:inline-flex; align-items:center; gap:5px; background:rgba(52,211,153,.08); border:1px solid #065f46; color:#34d399; padding:3px 10px; border-radius:99px; font-size:11px; }
+    .log-trace {
+      margin-top: 8px; padding: 8px 10px; border-radius: 6px;
+      background: #f8fafc; border: 1px solid #dbe5f0; color: #334155;
+      font-family: Consolas, monospace; font-size: 11px; white-space: pre-wrap;
+      max-height: 130px; overflow-y: auto;
+    }
+
+    /* Professional light theme override */
+    body { background: #f2f5fa; color: #1f2937; }
+    .sidebar { background: linear-gradient(180deg, #ffffff 0%, #f7f9fd 100%); border-right: 1px solid #dce5f1; }
+    .sidebar-logo { border-bottom: 1px solid #dce5f1; }
+    .logo-text { color: #1e293b; }
+    .logo-sub, .nav-label, .sidebar-footer, .muted { color: #64748b; }
+    .nav-item { color: #475569; }
+    .nav-item.active { color: #1d4ed8; background: rgba(59,130,246,.12); }
+    .progress-bar { background: #e2e8f0; }
+    .main { background: #f2f5fa; }
+    .page-title { color: #0f172a; }
+    .page-sub { color: #64748b; }
+    .card {
+      background: #ffffff;
+      border: 1px solid #dce5f1;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+    }
+    .card-title { color: #0f172a; }
+    .card::before { background: linear-gradient(90deg, transparent, #3b82f6 50%, transparent); }
+    .btn-secondary { background: #f8fafc; color: #334155; border-color: #d1dbe8; }
+    .btn-secondary:not(:disabled):hover { background: #eef2f7; border-color: #b8c7db; }
+    .status.info { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+    .drop-zone { border-color: #c8d5e7; background: #f8fafc; }
+    .drop-zone:hover, .drop-zone.drag { border-color: #60a5fa; background: #eff6ff; }
+    .drop-text { color: #64748b; }
+    thead th { background: #f8fafc; color: #475569; border-bottom: 1px solid #dce5f1; }
+    td { border-bottom: 1px solid #edf2f7; }
+    tr:hover td { background: #f8fbff; }
+    .search-input { background: #ffffff; color: #1f2937; border-color: #d1dbe8; }
+    .search-input::placeholder { color: #94a3b8; }
+    .script-box { background: #f8fafc; border-color: #dce5f1; color: #334155; }
+    .log-ts { color: #94a3b8; }
+    .log-msg { color: #475569; }
+    .detail-json { background: #f8fafc; color: #475569; border: 1px solid #e2e8f0; }
+    .sep { background: #dce5f1; }
+    .param-box { background: #fffbeb; border-color: #fcd34d; }
+    .param-box-desc { color: #64748b; }
+
+    /* ────────────────────────────────────────────────────────────────────
+       DARK MODE — gated by `html[data-theme="dark"]`.
+       The light overrides above are unconditional, so to switch to dark we
+       re-override the same set of properties with higher-specificity
+       selectors (the attribute selector adds specificity). Original dark
+       CSS at the top of <style> handles everything else.
+       ──────────────────────────────────────────────────────────────────── */
+    html[data-theme="dark"] body { background: #0d1729; color: #e2e8f0; }
+    html[data-theme="dark"] .sidebar {
+      background: linear-gradient(180deg, #162038 0%, #111d33 100%);
+      border-right: 1px solid #253652;
+    }
+    html[data-theme="dark"] .sidebar-logo { border-bottom: 1px solid #253652; }
+    html[data-theme="dark"] .logo-text     { color: #e8f0fa; }
+    html[data-theme="dark"] .logo-sub,
+    html[data-theme="dark"] .nav-label,
+    html[data-theme="dark"] .sidebar-footer,
+    html[data-theme="dark"] .muted         { color: #94a3b8; }
+    html[data-theme="dark"] .nav-item             { color: #cbd5e1; }
+    html[data-theme="dark"] .nav-item.active      { color: #93c5fd; background: rgba(37,99,235,.18); }
+    html[data-theme="dark"] .progress-bar         { background: #253652; }
+    html[data-theme="dark"] .main                 { background: #0d1729; }
+    html[data-theme="dark"] .page-title           { color: #e8f0fa; }
+    html[data-theme="dark"] .page-sub             { color: #94a3b8; }
+    html[data-theme="dark"] .card {
+      background: linear-gradient(135deg, #182840 0%, #162038 100%);
+      border: 1px solid #253652;
+      box-shadow: none;
+    }
+    html[data-theme="dark"] .card-title           { color: #e8f0fa; }
+    html[data-theme="dark"] .card::before         { background: linear-gradient(90deg, transparent, #2563eb 50%, transparent); }
+    html[data-theme="dark"] .btn-secondary        { background: rgba(22,32,56,.9); color: #cbd5e1; border: 1px solid #253652; }
+    html[data-theme="dark"] .btn-secondary:not(:disabled):hover { background: rgba(30,42,70,.9); border-color: #3a5070; }
+    html[data-theme="dark"] .status.info          { background: rgba(147,197,253,.07); border: 1px solid #1e3a5f; color: #93c5fd; }
+    html[data-theme="dark"] .drop-zone            { border: 2px dashed #253652; background: rgba(15,30,56,.4); }
+    html[data-theme="dark"] .drop-zone:hover,
+    html[data-theme="dark"] .drop-zone.drag       { border-color: #2563eb; background: rgba(37,99,235,.06); }
+    html[data-theme="dark"] .drop-text            { color: #94a3b8; }
+    html[data-theme="dark"] thead th              { background: #0f1e38; color: #94a3b8; border-bottom: 1px solid #253652; }
+    html[data-theme="dark"] td                    { border-bottom: 1px solid #15263d; color: #cbd5e1; }
+    html[data-theme="dark"] tr:hover td           { background: rgba(37,99,235,.08); }
+    html[data-theme="dark"] .search-input         { background: rgba(15,30,56,.9); color: #e2e8f0; border-color: #253652; }
+    html[data-theme="dark"] .search-input::placeholder { color: #475569; }
+    html[data-theme="dark"] .script-box           { background: #0a1628; border-color: #253652; color: #7dd3fc; }
+    html[data-theme="dark"] .log-ts               { color: #475569; }
+    html[data-theme="dark"] .log-msg              { color: #94a3b8; }
+    html[data-theme="dark"] .detail-json          { background: #0a1628; color: #94a3b8; border: 1px solid #253652; }
+    html[data-theme="dark"] .sep                  { background: #253652; }
+    html[data-theme="dark"] .param-box            { background: rgba(251,191,36,.04); border-color: #78350f; }
+    html[data-theme="dark"] .param-box-title      { color: #fbbf24; }
+    html[data-theme="dark"] .param-box-desc       { color: #cbd5e1; }
+    html[data-theme="dark"] .log-trace            { background: #0a1628; border-color: #253652; color: #cbd5e1; }
+    html[data-theme="dark"] code                  { color: #fcd34d; background: rgba(252,211,77,.08); padding: 1px 4px; border-radius: 3px; }
+    html[data-theme="dark"] .tag                  { /* preserve per-tag accent colors but lift bg */ filter: brightness(1.05); }
+
+    /* ── Theme-toggle button (top of page header) ───────────────────── */
+    .theme-toggle {
+      margin-left: 8px;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 12px; font-size: 13px; font-weight: 600;
+      border-radius: 8px; cursor: pointer; user-select: none;
+      background: var(--surface-elev); color: var(--text-2);
+      border: 1px solid var(--border-soft);
+      transition: background .15s, border-color .15s, color .15s, transform .1s;
+    }
+    .theme-toggle:hover {
+      border-color: var(--info-fg); color: var(--info-fg);
+      transform: translateY(-1px);
+    }
+    .theme-toggle:active { transform: translateY(0); }
+    .theme-toggle .theme-icon { font-size: 16px; line-height: 1; }
+
+    /* "← Tool hub" link in the page header. Matches the theme-toggle look so
+       the two controls read as a single button group on the right side of
+       the header. margin-left:auto on this one pushes both to the far right. */
+    .back-to-hub {
+      margin-left: auto;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 12px; font-size: 13px; font-weight: 600;
+      border-radius: 8px; cursor: pointer; user-select: none;
+      background: var(--surface-elev); color: var(--text-2);
+      border: 1px solid var(--border-soft);
+      text-decoration: none;
+      transition: background .15s, border-color .15s, color .15s, transform .1s;
+    }
+    .back-to-hub:hover {
+      border-color: var(--info-fg); color: var(--info-fg);
+      transform: translateY(-1px);
+    }
+    .back-to-hub:active { transform: translateY(0); }
+    .back-to-hub .back-icon { font-size: 14px; line-height: 1; }
+  </style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🦗</div>
+    <div>
+      <div class="logo-text">HAR → Locust</div>
+      <div class="logo-sub">Load Test Generator</div>
+    </div>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  <div class="nav-section">
+    <div class="nav-label">Pipeline</div>
+    <div class="nav-item" id="nav-upload"><div class="nav-icon">📂</div><span>Upload HAR</span><div class="nav-dot"></div></div>
+    <div class="nav-item" id="nav-1"><div class="nav-icon">🩺</div><span>Health Check</span><div class="nav-dot"></div></div>
+    <div class="nav-item" id="nav-2"><div class="nav-icon">✅</div><span>Validate HAR</span><div class="nav-dot"></div></div>
+    <div class="nav-item" id="nav-3"><div class="nav-icon">🔍</div><span>Analyze HAR</span><div class="nav-dot"></div></div>
+    <div class="nav-item" id="nav-4"><div class="nav-icon">⚙️</div><span>Generate Script</span><div class="nav-dot"></div></div>
+    <div class="nav-item" id="nav-5"><div class="nav-icon">🛡️</div><span>Validate Script</span><div class="nav-dot"></div></div>
+    <div class="nav-item" id="nav-6"><div class="nav-icon">🚀</div><span>Launch Locust</span><div class="nav-dot"></div></div>
+  </div>
+  <div class="sidebar-footer">
+    <div>HAR → Locust v2.1</div>
+    <div style="margin-top:2px;color:#253652">Performance Automation</div>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="page-header">
+    <div class="page-icon">🦗</div>
+    <div>
+      <div class="page-title">HAR → Locust Automation</div>
+      <div class="page-sub">Upload a HAR recording · correlate dynamic values · generate a production-grade load test script</div>
+    </div>
+    <a class="back-to-hub" href="/"
+       title="Back to the tool hub"
+       aria-label="Back to the tool hub">
+      <span class="back-icon">←</span>
+      <span>Tool hub</span>
+    </a>
+    <button id="themeToggleBtn" class="theme-toggle"
+            type="button" onclick="toggleTheme()"
+            aria-label="Toggle light / dark theme"
+            title="Toggle light / dark theme  (Alt+T)">
+      <span class="theme-icon" id="themeToggleIcon">🌙</span>
+      <span id="themeToggleLabel">Dark</span>
+    </button>
+  </div>
+
+  <!-- Upload -->
+  <div class="card" id="card-upload">
+    <div class="card-header"><span class="card-icon">📂</span><span class="card-title">Upload HAR File</span></div>
+    <div class="drop-zone" id="dropZone" onclick="document.getElementById('harFile').click()">
+      <div class="drop-icon">🗂️</div>
+      <div class="drop-text">Drop your <strong>.har</strong> file here or <strong>click to browse</strong></div>
+      <div class="drop-filename" id="dropFilename"></div>
+      <input id="harFile" type="file" accept=".har,.json" onchange="onFileChosen(this)">
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btnUpload" onclick="uploadHar()" disabled>📤 Upload HAR</button>
+    </div>
+    <div class="status" id="uploadStatus"></div>
+  </div>
+
+  <!-- Steps 1–6 -->
+  <div id="stepsContainer"></div>
+
+  <!-- Correlations -->
+  <div class="card" id="correlationsCard" style="display:none">
+    <div class="card-header">
+      <span class="card-icon">🔗</span>
+      <span class="card-title">Detected Correlations</span>
+      <span class="badge active" id="corrBadge">0 found</span>
+    </div>
+    <p class="muted mt-2">Dynamic values extracted from responses and consumed in later requests. Only values you select and save are applied in script generation. Drag column headers to resize. Search is additive — selections are preserved while you type.</p>
+    <div class="search-row" style="margin-top:12px">
+      <input class="search-input" id="corrSearch" placeholder="🔍  Search key, value, or request…" oninput="filterCorr()">
+      <button class="btn btn-secondary btn-sm" onclick="setAllCorr(true)">All</button>
+      <button class="btn btn-secondary btn-sm" onclick="setAllCorr(false)">None</button>
+      <button class="btn btn-primary btn-sm" onclick="saveSelection()">💾 Save</button>
+      <span id="corrSaveStatus" class="muted"></span>
+    </div>
+    <!-- FIX 2a: resizable table columns -->
+    <div class="table-wrap" id="corrTableWrap">
+      <table id="corrTable">
+        <thead id="corrThead">
+          <tr>
+            <th style="width:36px"><div class="th-inner"><span class="th-label"><input type="checkbox" id="chkAllCorr" onchange="masterCheck('corr-chk',this)"></span></div></th>
+            <th style="width:100px" data-col="0"><div class="th-inner"><span class="th-label">Pattern</span><span class="resize-handle" onmousedown="startResize(event,this)"></span></div></th>
+            <th style="width:180px" data-col="1"><div class="th-inner"><span class="th-label">Key / Path</span><span class="resize-handle" onmousedown="startResize(event,this)"></span></div></th>
+            <th style="width:160px" data-col="2"><div class="th-inner"><span class="th-label">Sample Value</span><span class="resize-handle" onmousedown="startResize(event,this)"></span></div></th>
+            <th style="width:160px" data-col="3"><div class="th-inner"><span class="th-label">Variable</span><span class="resize-handle" onmousedown="startResize(event,this)"></span></div></th>
+            <th style="width:170px" data-col="4"><div class="th-inner"><span class="th-label">Captured from</span><span class="resize-handle" onmousedown="startResize(event,this)"></span></div></th>
+            <th style="width:200px" data-col="5"><div class="th-inner"><span class="th-label">Used in</span><span class="resize-handle" onmousedown="startResize(event,this)"></span></div></th>
+          </tr>
+        </thead>
+        <tbody id="corrTbody"></tbody>
+      </table>
+    </div>
+    <div style="margin-top:8px;font-size:11px;color:#3a5070">💡 Tip: drag the column border to resize. Hover a truncated cell to see its full value.</div>
+  </div>
+
+  <!-- Parameters -->
+  <div class="card" id="parametersCard" style="display:none">
+    <div class="card-header">
+      <span class="card-icon">📋</span>
+      <span class="card-title">Detected Parameters</span>
+      <span class="badge warn" id="paramBadge">0 found</span>
+    </div>
+    <p class="muted mt-2">User-input fields from request payloads. Only selected and saved fields are parameterised. Upload a CSV, then click Save — a separate CSV template is generated for each selected field in <code>outputs/param_files/</code>.</p>
+
+    <!-- CSV upload -->
+    <div class="param-box">
+      <div class="param-box-title">📥 Upload Parameters CSV</div>
+      <div class="param-box-desc">CSV must have a header row. Column names should match the <em>CSV Column</em> field. Each virtual user iteration reads the next row automatically.</div>
+      <div class="btn-row">
+        <input id="csvFile" type="file" accept=".csv" style="display:none" onchange="uploadCsv(this)">
+        <button class="btn btn-secondary btn-sm" onclick="document.getElementById('csvFile').click()">📎 Choose CSV</button>
+        <span id="csvStatus" class="muted"></span>
+      </div>
+      <div id="csvChips" class="file-list"></div>
+    </div>
+
+    <!-- Active CSV bundles ----------------------------------------------- -->
+    <div id="paramBundlesPanel" style="margin-top:10px"></div>
+
+    <div class="search-row" style="margin-top:12px;flex-wrap:wrap;align-items:center;gap:8px">
+      <input class="search-input" id="paramSearch" placeholder="🔍  Search parameter…" oninput="filterParams()">
+      <button class="btn btn-secondary btn-sm" onclick="setAllParam(true)">All</button>
+      <button class="btn btn-secondary btn-sm" onclick="setAllParam(false)">None</button>
+    </div>
+
+    <div class="param-box" style="margin-top:10px">
+      <div class="param-box-title">💾 Save selection</div>
+      <div class="param-box-desc">
+        Tick the parameter rows below, then choose how to save them.
+        <strong>Split</strong> mode (default) writes one CSV per parameter.
+        <strong>Merge</strong> mode combines all ticked parameters into one multi-column CSV with rows aligned per virtual-user iteration.
+        Every save creates a new file — earlier bundles are preserved.
+      </div>
+
+      <div style="margin-top:8px;padding:10px 12px;border:1px solid var(--border-soft);border-radius:8px;background:var(--surface-inset);color:var(--text-1)">
+        <label style="display:inline-flex;align-items:center;gap:8px;font-weight:600;color:var(--text-strong);cursor:pointer">
+          <input type="checkbox" id="paramMergeChk" onchange="onParamMergeToggle()">
+          <span>📦 Merge selected parameters into a single CSV</span>
+        </label>
+        <div id="paramBundleNameWrap" style="display:none;margin-top:8px">
+          <div style="font-size:12px;color:var(--text-3);margin-bottom:4px">
+            File name (optional) — leave blank to auto-name as <code>merged_1.csv</code>, <code>merged_2.csv</code>, etc.
+          </div>
+          <input id="paramBundleNameInput"
+                 class="search-input"
+                 placeholder='e.g. "login_data" (will be saved as login_data.csv)'
+                 style="min-width:340px;font-size:13px"
+                 oninput="onParamBundleNameInput()">
+        </div>
+      </div>
+
+      <div class="btn-row" style="flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px">
+        <button class="btn btn-primary btn-sm" onclick="saveParams()">💾 Save Selection</button>
+        <button class="btn btn-secondary btn-sm" onclick="resetParamEditor()">↺ Clear editor</button>
+        <span id="paramSaveStatus" class="muted"></span>
+      </div>
+    </div>
+    <div class="table-wrap" id="paramTableWrap">
+      <table id="paramTable">
+        <thead>
+          <tr>
+            <th style="width:36px"><div class="th-inner"><span class="th-label"><input type="checkbox" id="chkAllParams" onchange="masterCheck('param-chk',this)"></span></div></th>
+            <th style="width:180px"><div class="th-inner"><span class="th-label">Field Path</span><span class="resize-handle" onmousedown="startResize(event,this)"></span></div></th>
+            <th style="width:80px"><div class="th-inner"><span class="th-label">Type</span><span class="resize-handle" onmousedown="startResize(event,this)"></span></div></th>
+            <th style="width:150px"><div class="th-inner"><span class="th-label">Sample Value</span><span class="resize-handle" onmousedown="startResize(event,this)"></span></div></th>
+            <th style="width:130px"><div class="th-inner"><span class="th-label">CSV Column</span><span class="resize-handle" onmousedown="startResize(event,this)"></span></div></th>
+            <th style="width:150px"><div class="th-inner"><span class="th-label">Variable</span><span class="resize-handle" onmousedown="startResize(event,this)"></span></div></th>
+            <th style="width:170px"><div class="th-inner"><span class="th-label">In Request</span><span class="resize-handle" onmousedown="startResize(event,this)"></span></div></th>
+            <th style="width:120px"><div class="th-inner"><span class="th-label">Current Bundle</span><span class="resize-handle" onmousedown="startResize(event,this)"></span></div></th>
+          </tr>
+        </thead>
+        <tbody id="paramTbody"></tbody>
+      </table>
+    </div>
+    <div id="generatedFilesList" class="file-list" style="margin-top:10px"></div>
+  </div>
+
+  <!-- Transaction Groups (Pages) -->
+  <div class="card" id="txnGroupsCard" style="display:none">
+    <div class="card-header">
+      <span class="card-icon">🗂️</span>
+      <span class="card-title">Transaction Groups (Pages)</span>
+      <span class="badge" id="txnGroupBadge">0 groups</span>
+    </div>
+    <p class="muted mt-2">
+      Bundle a contiguous block of HAR requests under a "page" name (e.g. <code>launch</code>, <code>checkout</code>).
+      Each request inside a group is renamed to <code>&lt;page&gt; &gt; req_N_METHOD_resource</code> so Locust's
+      stats panel sorts them together. After the last request of each group, a synthetic <code>TXN</code>
+      event is also fired with the page's total wall-clock time and a failure flag — one aggregate row per
+      page, so you can immediately see which page is slow or failing.
+    </p>
+
+    <!-- Existing groups -->
+    <div id="txnGroupListWrap" style="margin-top:6px">
+      <div style="font-size:12px;color:var(--text-3);margin-bottom:6px;font-weight:600">📚 Saved groups</div>
+      <div id="txnGroupList" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+
+    <!-- Create / edit a group -->
+    <div class="param-box" style="margin-top:14px">
+      <div class="param-box-title">➕ Create / Update a Group</div>
+      <div class="param-box-desc">
+        1) Tick the request rows below (or use <strong>📐 Range…</strong> to add many at once — supports
+        <code>1-3, 5, 7-9</code>).
+        2) Confirm the selected requests in the preview just below.
+        3) Type a group name (e.g. <code>launch</code>, <code>checkout</code>) and click
+        <strong>💾 Save Group</strong>. <em>Other groups are not touched</em> — repeat for the next page.
+      </div>
+      <div class="btn-row" style="flex-wrap:wrap;align-items:center;gap:8px">
+        <input id="txnGroupNameInput" placeholder='Group name (e.g. "launch")'
+               class="search-input"
+               style="min-width:260px;font-size:13px">
+        <button class="btn btn-primary btn-sm" onclick="txnSaveGroup()">💾 Save Group</button>
+        <button class="btn btn-secondary btn-sm" onclick="resetTxnEditor()">↺ Clear editor</button>
+        <button class="btn btn-secondary btn-sm" onclick="txnSetAll(true)">All</button>
+        <button class="btn btn-secondary btn-sm" onclick="txnSetAll(false)">None</button>
+        <button class="btn btn-secondary btn-sm" onclick="txnSelectRange()" title='Add indices to selection. Examples: "1-8" or "1-3, 5, 7-9".'>📐 Range…</button>
+        <span id="txnSaveStatus" class="muted"></span>
+      </div>
+
+      <!-- Live preview of what's currently in the editor. Updates on every
+           tick / All / None / Range / Edit action so users can confirm what
+           they're about to save without scrolling back to the table. -->
+      <div style="margin-top:10px;padding:10px 12px;border:1px solid var(--border-soft);border-radius:8px;background:var(--surface-elev);color:var(--text-1)">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+          <span style="font-size:12px;color:var(--text-3);font-weight:600">🧾 Currently selected:</span>
+          <span class="tag" id="txnEditorSelectedCount" style="background:var(--chip-blue-bg);color:var(--chip-blue-fg);font-weight:700">0 request(s)</span>
+        </div>
+        <div id="txnEditorPreview"
+             style="max-height:220px;overflow:auto;border:1px solid var(--border-faint);border-radius:6px;background:var(--surface-inset);color:var(--text-1)"></div>
+      </div>
+    </div>
+
+    <div class="search-row" style="margin-top:12px">
+      <input class="search-input" id="txnReqSearch" placeholder="🔍  Search request (path, method, label)…" oninput="renderTxnRequests()">
+    </div>
+    <div class="table-wrap" id="txnReqTableWrap" style="max-height:380px;overflow:auto">
+      <table id="txnReqTable">
+        <thead>
+          <tr>
+            <th style="width:36px"><div class="th-inner"><span class="th-label">✓</span></div></th>
+            <th style="width:50px"><div class="th-inner"><span class="th-label">#</span></div></th>
+            <th style="width:60px"><div class="th-inner"><span class="th-label">Method</span></div></th>
+            <th style="width:280px"><div class="th-inner"><span class="th-label">Auto Label</span></div></th>
+            <th><div class="th-inner"><span class="th-label">URL Path</span></div></th>
+            <th style="width:140px"><div class="th-inner"><span class="th-label">Current Group</span></div></th>
+          </tr>
+        </thead>
+        <tbody id="txnReqTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Script preview -->
+  <div class="card" id="previewCard" style="display:none">
+    <div class="card-header"><span class="card-icon">📜</span><span class="card-title">Generated Script</span></div>
+    <div class="btn-row">
+      <button class="btn btn-secondary btn-sm" onclick="loadPreview()">↺ Refresh</button>
+      <a href="/preview_script_raw" download="final_locust.py" style="color:#93c5fd;font-size:12px;text-decoration:none;display:inline-flex;align-items:center;gap:4px">⬇ Download .py</a>
+    </div>
+    <div class="script-box" id="scriptBox">— run Step 4 to generate —</div>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- Execution log -->
+  <div class="card">
+    <div class="card-header"><span class="card-icon">📋</span><span class="card-title">Execution History</span></div>
+    <div class="log-list" id="logList"></div>
+  </div>
+
+  <!-- Maintenance -->
+  <div class="card">
+    <div class="card-header"><span class="card-icon">🧹</span><span class="card-title">Maintenance</span></div>
+    <p class="muted" style="margin-bottom:12px">
+      Removes every <code>__pycache__</code> folder (and stray <code>.pyc</code> files) inside the project tree.
+      This also runs automatically every time the server is stopped — the button is here for on-demand cleanup
+      without restarting.
+    </p>
+    <button class="btn btn-secondary" onclick="purgePycache()">🧹 Clean __pycache__ now</button>
+    <div class="status" id="purgeStatus"></div>
+  </div>
+
+  <!-- Reset -->
+  <div class="card">
+    <div class="card-header"><span class="card-icon">🔄</span><span class="card-title">Reset Pipeline</span></div>
+    <p class="muted" style="margin-bottom:12px">Clears all workspace files, output files, execution history, and pipeline state. HAR must be re-uploaded afterward.</p>
+    <button class="btn btn-danger" onclick="resetFlow()">🗑️ Reset everything</button>
+    <div class="status" id="resetStatus"></div>
+  </div>
+</main>
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// Theme toggle. Initial theme was already applied by the inline <head>
+// bootstrap script (so there's no FOUC). Here we wire the button up, keep
+// its icon/label in sync, expose Alt+T as a shortcut, and persist the choice.
+// ─────────────────────────────────────────────────────────────────────────────
+function _currentTheme() {
+  return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+}
+function setTheme(theme) {
+  const t = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t);
+  try { localStorage.setItem('h2l-theme', t); } catch (_) {}
+  _renderThemeToggle();
+}
+function toggleTheme() {
+  setTheme(_currentTheme() === 'dark' ? 'light' : 'dark');
+}
+function _renderThemeToggle() {
+  const t    = _currentTheme();
+  const icon = document.getElementById('themeToggleIcon');
+  const lbl  = document.getElementById('themeToggleLabel');
+  const btn  = document.getElementById('themeToggleBtn');
+  // Button shows the theme you'll switch TO (the *opposite* of current).
+  if (icon) icon.textContent = (t === 'dark') ? '☀️' : '🌙';
+  if (lbl)  lbl.textContent  = (t === 'dark') ? 'Light' : 'Dark';
+  if (btn)  btn.setAttribute('aria-label', `Switch to ${t === 'dark' ? 'light' : 'dark'} theme`);
+}
+// Alt+T keyboard shortcut.
+window.addEventListener('keydown', (e) => {
+  if (e.altKey && (e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.metaKey) {
+    e.preventDefault();
+    toggleTheme();
+  }
+});
+// Sync the button label/icon on first paint.
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', _renderThemeToggle);
+} else {
+  _renderThemeToggle();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────────────────────────────────────
+const STEPS = {
+  1:{icon:"🩺",label:"Check application availability",  desc:"Verify the target app is reachable."},
+  2:{icon:"✅",label:"Validate uploaded HAR",           desc:"Confirm the HAR file is well-formed and non-empty."},
+  3:{icon:"🔍",label:"Analyze HAR & detect values",     desc:"Find dynamic correlations and user-input parameters."},
+  4:{icon:"⚙️",label:"Generate Locust script",         desc:"Emit a correlated, parameterised Locust .py script."},
+  5:{icon:"🛡️",label:"Validate generated script",      desc:"AST-parse and check all corr_ variables are initialised."},
+  6:{icon:"🚀",label:"Launch / Restart Locust",        desc:"Kill any running instance and start fresh."},
+};
+
+let harText     = null;
+let allCorr     = [];   // full list from server
+let allParams   = [];   // full list from server
+let latestState = null;
+
+// FIX 2b — persistent selection sets (independent of search/filter)
+let selectedCorrIds  = new Set();  // candidate ids
+let selectedParamKeys = new Set(); // param keys
+let corrInitialised  = false;
+let paramInitialised = false;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FIX 2a — Resizable columns
+// ─────────────────────────────────────────────────────────────────────────────
+let _resizeState = null;
+
+function startResize(e, handle) {
+  e.preventDefault();
+  const th = handle.closest('th');
+  _resizeState = { th, startX: e.clientX, startW: th.offsetWidth, handle };
+  handle.classList.add('dragging');
+  document.addEventListener('mousemove', doResize);
+  document.addEventListener('mouseup',   endResize);
+}
+function doResize(e) {
+  if (!_resizeState) return;
+  const { th, startX, startW } = _resizeState;
+  const newW = Math.max(60, startW + (e.clientX - startX));
+  th.style.width = newW + 'px';
+}
+function endResize() {
+  if (_resizeState) { _resizeState.handle.classList.remove('dragging'); _resizeState = null; }
+  document.removeEventListener('mousemove', doResize);
+  document.removeEventListener('mouseup',   endResize);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Upload
+// ─────────────────────────────────────────────────────────────────────────────
+const dz = document.getElementById('dropZone');
+dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag'); if (e.dataTransfer.files[0]) processFile(e.dataTransfer.files[0]); });
+function onFileChosen(inp) { if (inp.files[0]) processFile(inp.files[0]); }
+function processFile(file) {
+  document.getElementById('dropFilename').textContent = '📄 ' + file.name;
+  const r = new FileReader();
+  r.onload = e => { harText = e.target.result; document.getElementById('btnUpload').disabled = false; };
+  r.readAsText(file);
+}
+async function uploadHar() {
+  if (!harText) return;
+  setStatus('uploadStatus','Uploading…','info');
+  const d = await postForm('/upload_har', { har_text: harText });
+  setStatus('uploadStatus', d.ok ? '✅ ' + d.message : '❌ ' + d.error, d.ok ? 'ok' : 'err');
+  if (d.ok) {
+    // Reset local selection state on new HAR
+    selectedCorrIds.clear(); selectedParamKeys.clear();
+    corrInitialised = false; paramInitialised = false;
+  }
+  render();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Steps
+// ─────────────────────────────────────────────────────────────────────────────
+function stepAllowed(state, id) {
+  return ({1:true,2:state.health_check,3:state.har_valid,4:state.har_analyzed,5:state.locust_generated,6:state.locust_validated})[id];
+}
+async function runStep(id) {
+  setStatus(`sts-${id}`,'⏳ Running…','info');
+  const d = await post(`/run_step/${id}`);
+  const t = d.ok ? (d.details?.warnings?.length ? 'warn' : 'ok') : 'err';
+  const failSuffix = !d.ok && d.details?.logs?.length ? ' (see logs below)' : '';
+  setStatus(`sts-${id}`, (d.ok?'✅ ':'❌ ') + (d.ok?d.message:d.error) + failSuffix + (d.duration_ms?` (${d.duration_ms}ms)`:''), t);
+  if (d.details) {
+    const el = document.getElementById(`det-${id}`);
+    if(el){
+      const logText = d.details.logs?.length ? `Logs:\n${d.details.logs.join('\n')}\n\n` : '';
+      el.textContent = logText + JSON.stringify(d.details,null,2);
+      el.classList.add('show');
+    }
+  }
+  if (id===6 && d.ok && d.details?.locust_url) { const a=document.getElementById('locustLink'); if(a){a.href=d.details.locust_url;a.classList.add('show');} }
+  render();
+  if (id===3) { loadCorrelations(); loadParameters(); loadTxnGroups(); }
+  if (id===4) loadPreview();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Render
+// ─────────────────────────────────────────────────────────────────────────────
+async function render() {
+  const state = await fetch('/state').then(r=>r.json());
+  latestState = state;
+  const doneCount = [state.health_check,state.har_valid,state.har_analyzed,state.locust_generated,state.locust_validated].filter(Boolean).length;
+  document.getElementById('progressFill').style.width = Math.round(doneCount/6*100)+'%';
+
+  for (const key of ['upload',1,2,3,4,5,6]) {
+    const el = document.getElementById(`nav-${key}`); if (!el) continue;
+    const last = (state.execution_log||[]).slice().reverse().find(l=>l.step_id===key);
+    const done = {upload:!!state.har_valid,1:state.health_check,2:state.har_valid,3:state.har_analyzed,4:state.locust_generated,5:state.locust_validated,6:false}[key];
+    el.className = 'nav-item ' + (last&&!last.ok?'error':done?'done':'');
+  }
+  const navUp = document.getElementById('nav-upload');
+  if (!state.har_valid && !state.execution_log?.length) navUp.classList.add('active');
+
+  const container = document.getElementById('stepsContainer');
+  container.innerHTML = '';
+  for (let i=1;i<=6;i++) {
+    const allowed = stepAllowed(state,i);
+    const last    = (state.execution_log||[]).slice().reverse().find(l=>l.step_id===i);
+    const bClass  = !allowed?'muted':last?(last.ok?'ok':'err'):'active';
+    const bText   = !allowed?'Blocked':last?(last.ok?'Done':'Failed'):'Ready';
+    const s = STEPS[i];
+    container.innerHTML += `<div class="card ${allowed&&!last?.ok?'active-card':''}">
+      <div class="card-header">
+        <span class="card-icon">${s.icon}</span>
+        <div style="flex:1"><div class="card-title">Step ${i}: ${s.label}</div><div class="muted" style="margin-top:2px">${s.desc}</div></div>
+        <span class="badge ${bClass}">${bText}</span>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" ${allowed?'':'disabled'} onclick="runStep(${i})">${s.icon} ${i===6?'Launch / Restart':'Run Step '+i}</button>
+        ${last?`<span class="muted">${last.timestamp_utc.slice(0,19).replace('T',' ')} UTC</span>`:''}
+      </div>
+      ${i===6?`<a id="locustLink" href="http://localhost:8089" target="_blank" class="locust-link ${last&&last.ok?'show':''}">🚀 Open Locust UI &rarr;</a>`:''}
+      <div class="status ${last?(last.ok?'ok':'err'):''} ${last?'show':''}" id="sts-${i}">${last?(last.ok?'✅ ':'❌ ')+esc(last.ok?(last.message||''):(last.error||'')):''}</div>
+      <div class="detail-json ${last?.logs?.length?'show':''}" id="det-${i}">${last?.logs?.length?esc('Logs:\n'+last.logs.join('\n')):''}</div>
+    </div>`;
+  }
+
+  if (state.har_analyzed)     { document.getElementById('correlationsCard').style.display=''; document.getElementById('parametersCard').style.display=''; document.getElementById('txnGroupsCard').style.display=''; }
+  if (state.locust_generated) document.getElementById('previewCard').style.display='';
+
+  renderLogs(state.execution_log||[]);
+}
+
+function renderLogs(logs) {
+  document.getElementById('logList').innerHTML = logs.length
+    ? logs.slice().reverse().map(l=>`<div class="log-row">
+        <span class="log-ts">${l.timestamp_utc.slice(0,19).replace('T',' ')}</span>
+        <span class="log-step ${l.ok?'log-ok':'log-fail'}">${l.ok?'✓':'✗'} Step ${l.step_id}</span>
+        <span class="log-msg">${esc(l.ok?l.message:l.error)}${l.logs?.length ? `<div class="log-trace">${esc(l.logs.join('\n'))}</div>` : ''}</span>
+      </div>`).join('')
+    : '<div class="muted" style="padding:8px 0">No executions yet.</div>';
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Correlations  —  FIX 2b: preserve selections across search/filter
+// ─────────────────────────────────────────────────────────────────────────────
+async function loadCorrelations() {
+  const d = await fetch('/candidates').then(r=>r.json());
+  allCorr = d.candidates || [];
+  document.getElementById('corrBadge').textContent = `${allCorr.length} found`;
+
+  if (!corrInitialised) {
+    // Only apply substitutions for explicitly selected values.
+    selectedCorrIds = new Set((latestState?.selected_candidate_ids || []));
+    corrInitialised = true;
+  }
+  renderCorr(allCorr);
+}
+
+function renderCorr(list) {
+  const PAT = {A:['pat-a','Body→Req'],B:['pat-b','Hdr Echo'],C:['pat-c','Rolling']};
+  document.getElementById('corrTbody').innerHTML = list.map(c => {
+    const [cls,lbl] = PAT[c.pattern]||['','?'];
+    const consumers = (c.consumer_request_names||[]).slice(0,2).join(', ')+(c.consumer_request_names?.length>2?` +${c.consumer_request_names.length-2}`:'');
+    const checked = selectedCorrIds.has(c.id) ? 'checked' : '';
+    return `<tr>
+      <td><input type="checkbox" class="corr-chk" data-id="${esc(c.id)}" ${checked} onchange="toggleCorrItem(this)"></td>
+      <td><span class="tag ${cls}">${lbl}</span></td>
+      <td class="mono" style="max-width:100%"><div class="val-cell" title="${esc(c.key)}">${esc(c.key)}</div></td>
+      <td><div class="val-cell" style="color:#86efac" title="${esc(c.value)}">${esc(c.value)}</div></td>
+      <td class="mono" style="font-size:11px"><div class="val-cell" title="corr_${esc(c.safe_var)}">corr_${esc(c.safe_var)}</div></td>
+      <td class="muted"><div class="val-cell" title="${esc(c.gen_request_name||'')}">${esc(c.gen_request_name||'')}</div></td>
+      <td class="muted"><div class="val-cell" title="${esc(consumers)}">${esc(consumers)}</div></td>
+    </tr>`;
+  }).join('');
+}
+
+function toggleCorrItem(chk) {
+  const id = chk.dataset.id;
+  if (chk.checked) selectedCorrIds.add(id); else selectedCorrIds.delete(id);
+  document.getElementById('corrSaveStatus').textContent = '⚠️ Unsaved changes — click Save';
+  document.getElementById('corrSaveStatus').style.color = '#fcd34d';
+}
+
+function filterCorr() {
+  const q = document.getElementById('corrSearch').value.toLowerCase().trim();
+  // FIX 2b: filter visible rows but keep selection state in selectedCorrIds
+  const visible = q ? allCorr.filter(c=>[c.key,c.value,c.gen_request_name,...(c.consumer_request_names||[])].join(' ').toLowerCase().includes(q)) : allCorr;
+  renderCorr(visible);
+}
+
+function setAllCorr(state) {
+  // Apply to currently VISIBLE rows only
+  document.querySelectorAll('.corr-chk').forEach(chk => {
+    chk.checked = state;
+    if (state) selectedCorrIds.add(chk.dataset.id); else selectedCorrIds.delete(chk.dataset.id);
+  });
+}
+
+function masterCheck(cls, masterChk) {
+  // Apply to visible rows
+  document.querySelectorAll('.' + cls).forEach(chk => {
+    chk.checked = masterChk.checked;
+    if (cls === 'corr-chk') { if (masterChk.checked) selectedCorrIds.add(chk.dataset.id); else selectedCorrIds.delete(chk.dataset.id); }
+    if (cls === 'param-chk') { if (masterChk.checked) selectedParamKeys.add(chk.dataset.key); else selectedParamKeys.delete(chk.dataset.key); }
+  });
+}
+
+async function saveSelection() {
+  const ids = [...selectedCorrIds];
+  const d = await post('/select_candidates', { selected_ids: ids });
+  const el = document.getElementById('corrSaveStatus');
+  el.textContent = d.ok ? `✅ ${d.message}` : `❌ ${d.error}`;
+  el.style.color = '';
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Parameters  —  FIX 2b: same pattern
+// ─────────────────────────────────────────────────────────────────────────────
+async function loadParameters() {
+  const d = await fetch('/parameters').then(r=>r.json());
+  allParams = d.parameters || [];
+  document.getElementById('paramBadge').textContent = `${allParams.length} found`;
+
+  if (!paramInitialised) {
+    // Start fresh: the editor holds the NEXT bundle the user is about to save.
+    // Existing assignments are shown in the "Active CSV bundles" panel and in
+    // each row's "Current Bundle" column.
+    selectedParamKeys = new Set();
+    paramInitialised = true;
+  }
+
+  // Load the current plan so the bundles panel + per-row bundle chips render.
+  await loadParamPlan();
+
+  if (d.dtpc_is_dynamic) {
+    const existing = document.getElementById('csvChips');
+    if (!existing.querySelector('.dtpc-chip')) {
+      const chip = document.createElement('span');
+      chip.className = 'csv-chip dtpc-chip';
+      chip.textContent = '⚡ x-dtpc stripped (Dynatrace — changes every request)';
+      existing.appendChild(chip);
+    }
+  }
+  renderParams(allParams);
+}
+
+function renderParams(list) {
+  document.getElementById('paramTbody').innerHTML = list.map(p => {
+    const checked   = selectedParamKeys.has(p.key) ? 'checked' : '';
+    const planEntry = (paramPlan.params || {})[p.safe_var];
+    let bundleCell  = '<span class="muted" style="font-size:11px">—</span>';
+    if (planEntry) {
+      const file   = planEntry.file || '';
+      const stripped = file.replace(/\.csv$/i, '');
+      const isSplit  = file === `${p.safe_var}.csv`;
+      const color = isSplit ? '#475569' : '#0f5132';
+      const bg    = isSplit ? '#eef2f7' : '#d1f4dd';
+      bundleCell = `<span class="tag" style="background:${bg};color:${color};font-weight:600" title="${esc(file)}">${esc(isSplit ? 'split' : stripped)}</span>`;
+    }
+    return `<tr>
+      <td><input type="checkbox" class="param-chk" data-key="${esc(p.key)}" ${checked} onchange="toggleParamItem(this)"></td>
+      <td class="mono" style="color:#b45309"><div class="val-cell" title="${esc(p.key)}">${esc(p.key)}</div></td>
+      <td><span class="tag param">${esc(p.value_type)}</span></td>
+      <td><div class="val-cell" title="${esc(p.sample_value)}">${esc(p.sample_value)}</div></td>
+      <td class="mono"><div class="val-cell" title="${esc(p.csv_column)}">${esc(p.csv_column)}</div></td>
+      <td class="mono" style="color:#0f5132;font-size:11px"><div class="val-cell" title="param_${esc(p.safe_var)}">param_${esc(p.safe_var)}</div></td>
+      <td class="muted"><div class="val-cell" title="${esc(p.source_label||'')}">${esc(p.source_label||'')}</div></td>
+      <td>${bundleCell}</td>
+    </tr>`;
+  }).join('');
+}
+
+function toggleParamItem(chk) {
+  const key = chk.dataset.key;
+  if (chk.checked) selectedParamKeys.add(key); else selectedParamKeys.delete(key);
+  const st = document.getElementById('paramSaveStatus');
+  st.textContent = '⚠️ Unsaved — click Save Selection';
+  st.style.color = '#b45309';
+}
+
+function filterParams() {
+  const q = document.getElementById('paramSearch').value.toLowerCase().trim();
+  const visible = q ? allParams.filter(p=>[p.key,p.sample_value,p.source_label,p.csv_column].join(' ').toLowerCase().includes(q)) : allParams;
+  renderParams(visible);
+}
+
+function setAllParam(state) {
+  document.querySelectorAll('.param-chk').forEach(chk => {
+    chk.checked = state;
+    if (state) selectedParamKeys.add(chk.dataset.key); else selectedParamKeys.delete(chk.dataset.key);
+  });
+}
+
+let paramPlan = { layout: 'split', params: {}, bundles: {} };
+
+function _bundleStripCsv(name) { return (name || '').replace(/\.csv$/i, ''); }
+
+function renderBundlesPanel() {
+  const el = document.getElementById('paramBundlesPanel');
+  if (!el) return;
+  const bundles = paramPlan.bundles || {};
+  const fileNames = Object.keys(bundles).sort();
+  if (!fileNames.length) {
+    el.innerHTML =
+      '<div class="muted" style="font-size:12px;padding:8px 12px;border:1px dashed var(--border-dashed);border-radius:8px;background:var(--surface-inset);color:var(--text-3)">' +
+      'No CSV bundles saved yet. Tick rows below and click 💾 Save Selection.' +
+      '</div>';
+    return;
+  }
+  const items = fileNames.map(file => {
+    const members  = bundles[file] || [];
+    const stripped = _bundleStripCsv(file);
+    const isSplit  = members.length === 1 && file === `${members[0]}.csv`;
+    // Use CSS vars so the chips re-tint in dark mode.
+    const chipBg   = isSplit ? 'var(--border-faint)'  : 'var(--chip-green-bg)';
+    const chipFg   = isSplit ? 'var(--text-3)'        : 'var(--chip-green-fg)';
+    const kind     = isSplit ? '📁 split' : `📦 ${esc(stripped)}`;
+    const colsLbl  = members.length === 1 ? '1 column' : `${members.length} columns`;
+    const colsTip  = members.join(', ');
+    const editBtn  = isSplit ? '' :
+      `<button class="btn btn-secondary btn-sm" onclick="editBundle(${JSON.stringify(stripped).replace(/"/g,'&quot;')})">✏️ Edit</button>`;
+    const delBtn   = isSplit ? '' :
+      `<button class="btn btn-secondary btn-sm" onclick="deleteBundle(${JSON.stringify(stripped).replace(/"/g,'&quot;')})">🗑️ Delete</button>`;
+    return `<div style="display:flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--border-soft);border-radius:8px;background:var(--surface-elev);color:var(--text-1)">
+      <span class="tag" style="background:${chipBg};color:${chipFg};font-weight:600">${kind}</span>
+      <span class="mono" style="color:var(--text-1);font-size:12px">${esc(file)}</span>
+      <span class="muted" style="font-size:12px;color:var(--text-muted)" title="${esc(colsTip)}">— ${colsLbl}</span>
+      <span style="flex:1"></span>
+      ${editBtn}${delBtn}
+    </div>`;
+  }).join('');
+  el.innerHTML = `
+    <div style="font-size:12px;color:var(--text-3);margin-bottom:6px;font-weight:600">📚 Active CSV bundles</div>
+    <div style="display:flex;flex-direction:column;gap:6px">${items}</div>
+  `;
+}
+
+function onParamBundleNameInput() {
+  const st = document.getElementById('paramSaveStatus');
+  if (st) {
+    st.textContent = '⚠️ Unsaved — click Save Selection';
+    st.style.color = '#b45309';
+  }
+}
+
+// The merge checkbox is the *primary* affordance: tick it to combine all
+// selected parameters into one CSV; untick for split mode (one CSV per param).
+// When ticked, an optional name input appears, pre-filled with the next free
+// merged_N suggestion so consecutive merges never overwrite each other.
+function onParamMergeToggle() {
+  const on   = document.getElementById('paramMergeChk').checked;
+  const wrap = document.getElementById('paramBundleNameWrap');
+  const inp  = document.getElementById('paramBundleNameInput');
+  wrap.style.display = on ? '' : 'none';
+  if (on && !inp.value.trim()) {
+    inp.value = _suggestNextBundleName();
+  }
+  const st = document.getElementById('paramSaveStatus');
+  if (st) {
+    st.textContent = '⚠️ Unsaved — click Save Selection';
+    st.style.color = '#b45309';
+  }
+}
+
+// Pick the smallest free "merged_N" so repeated merges produce merged_1.csv,
+// merged_2.csv, merged_3.csv, … without ever clobbering an existing bundle.
+function _suggestNextBundleName() {
+  const bundles = (paramPlan && paramPlan.bundles) || {};
+  let n = 1;
+  while (bundles[`merged_${n}.csv`]) n++;
+  return `merged_${n}`;
+}
+
+function resetParamEditor() {
+  selectedParamKeys = new Set();
+  const inp = document.getElementById('paramBundleNameInput');
+  if (inp) inp.value = '';
+  const chk = document.getElementById('paramMergeChk');
+  if (chk) { chk.checked = false; }
+  const wrap = document.getElementById('paramBundleNameWrap');
+  if (wrap) wrap.style.display = 'none';
+  const st = document.getElementById('paramSaveStatus');
+  if (st) { st.textContent = ''; st.style.color = ''; }
+  renderParams(allParams);
+}
+
+function editBundle(bundleName) {
+  // Load every member of the bundle into the editor, set the name input,
+  // and tick the merge checkbox (an existing bundle IS by definition merged).
+  const members = (paramPlan.bundles || {})[`${bundleName}.csv`] || [];
+  selectedParamKeys = new Set();
+  for (const p of allParams) {
+    if (members.includes(p.safe_var)) selectedParamKeys.add(p.key);
+  }
+  const chk = document.getElementById('paramMergeChk');
+  if (chk) chk.checked = true;
+  const wrap = document.getElementById('paramBundleNameWrap');
+  if (wrap) wrap.style.display = '';
+  document.getElementById('paramBundleNameInput').value = bundleName;
+  const st = document.getElementById('paramSaveStatus');
+  st.textContent = `✏️ Editing bundle "${bundleName}" — ${members.length} member(s) loaded. Adjust ticks and click Save.`;
+  st.style.color = '#1d4ed8';
+  renderParams(allParams);
+}
+
+async function deleteBundle(bundleName) {
+  if (!confirm(`Delete bundle "${bundleName}.csv"? The CSV file will be removed; each member parameter will revert to its own split-mode CSV.`)) return;
+  // Find members of the bundle, then save them under empty bundle name → revert to split.
+  const members = (paramPlan.bundles || {})[`${bundleName}.csv`] || [];
+  if (!members.length) return;
+  const keys = allParams.filter(p => members.includes(p.safe_var)).map(p => p.key);
+  const d = await post('/select_params', { selected_keys: keys, bundle_name: '' });
+  if (!d.ok) { alert(d.error); return; }
+  // Refresh plan view.
+  await loadParamPlan();
+  resetParamEditor();
+}
+
+async function loadParamPlan() {
+  try {
+    paramPlan = await fetch('/param_csv_plan').then(r => r.json());
+  } catch (_) {
+    paramPlan = { layout: 'split', params: {}, bundles: {} };
+  }
+  paramPlan.params  = paramPlan.params  || {};
+  paramPlan.bundles = paramPlan.bundles || {};
+  renderBundlesPanel();
+  renderParams(allParams);
+}
+
+async function saveParams() {
+  const keys = [...selectedParamKeys];
+  const st   = document.getElementById('paramSaveStatus');
+  if (!keys.length) {
+    st.textContent = '❌ Tick at least one parameter first.';
+    st.style.color = '#b91c1c';
+    return;
+  }
+
+  // Merge checkbox is the primary affordance:
+  //   OFF → split mode (one CSV per param, original behaviour).
+  //   ON  → use the typed name, or auto-pick the next free "merged_N".
+  //         If the chosen name matches an existing bundle, confirm overwrite.
+  const mergeOn  = !!document.getElementById('paramMergeChk').checked;
+  const typed    = (document.getElementById('paramBundleNameInput').value || '').trim();
+  let bundleName = '';
+  if (mergeOn) {
+    bundleName = typed || _suggestNextBundleName();
+    const existing = (paramPlan.bundles || {})[`${bundleName}.csv`];
+    if (existing && existing.length) {
+      const ok = confirm(
+        `A bundle named "${bundleName}.csv" already exists with ${existing.length} ` +
+        `parameter(s). Overwrite it with the current selection?\n\n` +
+        `Pick a different name (e.g. ${_suggestNextBundleName()}) to keep both.`
+      );
+      if (!ok) {
+        st.textContent = '↺ Save cancelled — change the name or untick Merge to save as split.';
+        st.style.color = '#b45309';
+        return;
+      }
+    }
+  }
+
+  const d = await post('/select_params', {
+    selected_keys: keys,
+    bundle_name:   bundleName,
+  });
+  st.textContent = d.ok ? `✅ ${d.message}` : `❌ ${d.error}`;
+  st.style.color = d.ok ? '#0f5132' : '#b91c1c';
+  if (d.ok) {
+    if (d.generated_files?.length) {
+      const el = document.getElementById('generatedFilesList');
+      const header = bundleName
+        ? `📦 Bundle "${esc(bundleName)}.csv" written:`
+        : '📁 Split CSVs written:';
+      el.innerHTML =
+        `<span style="font-size:12px;color:var(--text-3);margin-right:6px">${header}</span>` +
+        d.generated_files.map(f => {
+          const label = f.length > 28 ? f.slice(0, 25) + '…' : f;
+          return `<span class="file-chip" title="${esc(f)}">📄 ${esc(label)}</span>`;
+        }).join('');
+    }
+    // After save: clear the editor so the user can prep the NEXT bundle.
+    await loadParamPlan();
+    resetParamEditor();
+    // Refresh latestState (selected_param_ids changed).
+    try { latestState = await fetch('/state').then(r => r.json()); } catch (_) {}
+  }
+}
+
+async function uploadCsv(inp) {
+  const file = inp.files[0]; if (!file) return;
+  document.getElementById('csvStatus').textContent = 'Uploading…';
+  const text = await file.text();
+  const d = await post('/upload_csv_text', { csv_text: text });
+  document.getElementById('csvStatus').textContent = d.ok ? `✅ ${d.message}` : `❌ ${d.error}`;
+  if (d.ok && d.columns) {
+    const chips = document.getElementById('csvChips');
+    d.columns.forEach(c => {
+      const s = document.createElement('span');
+      s.className = 'csv-chip'; s.textContent = '📊 ' + c;
+      chips.appendChild(s);
+    });
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Script preview
+// ─────────────────────────────────────────────────────────────────────────────
+async function loadPreview() {
+  const d = await fetch('/preview_script').then(r=>r.json());
+  document.getElementById('scriptBox').textContent = d.ok ? d.script : d.error;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Maintenance: manual __pycache__ purge. Mirrors the auto-cleanup that runs
+// when the server stops, so users can tidy a long-running session without
+// restarting the server.
+// ─────────────────────────────────────────────────────────────────────────────
+async function purgePycache() {
+  setStatus('purgeStatus', '⏳ Cleaning __pycache__ folders…', 'info');
+  try {
+    const d = await post('/purge_pycache');
+    if (d.ok) {
+      setStatus(
+        'purgeStatus',
+        `✓ ${d.message || 'Cleaned.'}`,
+        (d.dirs_removed || d.files_removed) ? 'ok' : 'info'
+      );
+    } else {
+      setStatus('purgeStatus', `✗ ${d.error || 'Cleanup failed.'}`, 'err');
+    }
+  } catch (exc) {
+    setStatus('purgeStatus', `✗ Cleanup failed: ${exc}`, 'err');
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FIX 3 — Reset: clear ALL state from UI and server
+// ─────────────────────────────────────────────────────────────────────────────
+async function resetFlow() {
+  if (!confirm('Reset the entire pipeline? All workspace and output files will be deleted.')) return;
+  setStatus('resetStatus','⏳ Resetting…','info');
+  const d = await post('/reset');
+
+  // Clear ALL local state
+  harText = null; allCorr = []; allParams = [];
+  selectedCorrIds.clear(); selectedParamKeys.clear();
+  corrInitialised = false; paramInitialised = false;
+
+  document.getElementById('dropFilename').textContent = '';
+  document.getElementById('btnUpload').disabled = true;
+
+  // Clear all status elements across steps
+  for (let i=1;i<=6;i++) {
+    const s = document.getElementById(`sts-${i}`);
+    if (s) { s.textContent=''; s.className='status'; }
+    const det = document.getElementById(`det-${i}`);
+    if (det) { det.textContent=''; det.classList.remove('show'); }
+  }
+  setStatus('uploadStatus','','ok'); document.getElementById('uploadStatus').classList.remove('show');
+
+  // Hide panels
+  ['correlationsCard','parametersCard','txnGroupsCard','previewCard'].forEach(id=>{
+    const el = document.getElementById(id); if(el) el.style.display='none';
+  });
+
+  // Clear table bodies
+  ['corrTbody','paramTbody'].forEach(id=>{ const el=document.getElementById(id); if(el) el.innerHTML=''; });
+  document.getElementById('scriptBox').textContent = '— run Step 4 to generate —';
+  document.getElementById('logList').innerHTML = '';
+  document.getElementById('csvChips').innerHTML = '';
+  document.getElementById('generatedFilesList').innerHTML = '';
+  document.getElementById('csvStatus').textContent = '';
+  document.getElementById('corrSaveStatus').textContent = '';
+  document.getElementById('paramSaveStatus').textContent = '';
+  document.getElementById('corrBadge').textContent = '0 found';
+  document.getElementById('paramBadge').textContent = '0 found';
+  document.getElementById('corrSearch').value = '';
+  document.getElementById('paramSearch').value = '';
+
+  setStatus('resetStatus', d.ok ? '✅ ' + d.message : '❌ ' + d.error, d.ok ? 'ok' : 'err');
+  render();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Helpers
+// ─────────────────────────────────────────────────────────────────────────────
+function setStatus(id, msg, type) {
+  const el = document.getElementById(id); if (!el) return;
+  if (!msg) { el.className='status'; return; }
+  el.textContent = msg; el.className = `status show ${type}`;
+}
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+async function post(url, body) {
+  const opts = {method:'POST'};
+  if (body) { opts.headers={'Content-Type':'application/json'}; opts.body=JSON.stringify(body); }
+  return fetch(url, opts).then(r=>r.json()).catch(e=>({ok:false,error:String(e)}));
+}
+async function postForm(url, data) {
+  return fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(data)})
+    .then(r=>r.json()).catch(e=>({ok:false,error:String(e)}));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Transaction Groups (Pages)
+// ─────────────────────────────────────────────────────────────────────────────
+let txnAllRequests = [];                // [{idx, method, url, path, label}]
+let txnGroups      = [];                // [{name, request_indices}]
+let txnSelected    = new Set();         // selected idx ints for the current edit
+
+function _txnIdxToGroup() {
+  const m = new Map();
+  for (const g of txnGroups) for (const i of g.request_indices) m.set(i, g.name);
+  return m;
+}
+
+async function loadTxnGroups() {
+  const [r1, r2] = await Promise.all([
+    fetch('/har_requests').then(r => r.json()).catch(_ => ({ok:false})),
+    fetch('/transaction_groups').then(r => r.json()).catch(_ => ({groups: []})),
+  ]);
+  txnAllRequests = r1.ok ? (r1.requests || []) : [];
+  txnGroups      = (r2 && r2.groups) || [];
+  document.getElementById('txnGroupBadge').textContent =
+    `${txnGroups.length} group${txnGroups.length === 1 ? '' : 's'}`;
+  txnSelected = new Set();
+  renderTxnRequests();
+  renderTxnGroupList();
+  _renderTxnEditorPreview();
+}
+
+function renderTxnRequests() {
+  const tbody = document.getElementById('txnReqTbody');
+  if (!tbody) return;
+  const q = (document.getElementById('txnReqSearch')?.value || '').toLowerCase().trim();
+  const idxToGroup = _txnIdxToGroup();
+  const rows = txnAllRequests.filter(r => {
+    if (!q) return true;
+    return [r.method, r.path, r.label, idxToGroup.get(r.idx) || '']
+      .join(' ').toLowerCase().includes(q);
+  });
+  tbody.innerHTML = rows.map(r => {
+    const checked = txnSelected.has(r.idx) ? 'checked' : '';
+    const grp = idxToGroup.get(r.idx) || '';
+    const grpCell = grp
+      ? `<span class="tag" style="background:var(--chip-green-bg);color:var(--chip-green-fg);font-weight:600">${esc(grp)}</span>`
+      : '<span class="muted" style="font-size:11px;color:var(--text-muted)">—</span>';
+    return `<tr>
+      <td><input type="checkbox" class="txn-chk" data-idx="${r.idx}" ${checked} onchange="txnToggle(${r.idx}, this.checked)"></td>
+      <td class="mono" style="color:var(--text-muted)">${r.idx}</td>
+      <td class="mono" style="color:var(--link-fg);font-weight:600">${esc(r.method)}</td>
+      <td class="mono" style="color:var(--kbd-fg)"><div class="val-cell" title="${esc(r.label)}">${esc(r.label)}</div></td>
+      <td class="mono" style="color:var(--text-1)"><div class="val-cell" title="${esc(r.path)}">${esc(r.path)}</div></td>
+      <td>${grpCell}</td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="6" class="muted" style="text-align:center;padding:14px;color:var(--text-muted)">no requests match filter</td></tr>`;
+}
+
+function txnToggle(idx, on) {
+  if (on) txnSelected.add(idx); else txnSelected.delete(idx);
+  _renderTxnEditorPreview();
+}
+
+function txnSetAll(state) {
+  document.querySelectorAll('.txn-chk').forEach(chk => {
+    chk.checked = state;
+    const i = parseInt(chk.dataset.idx, 10);
+    if (state) txnSelected.add(i); else txnSelected.delete(i);
+  });
+  _renderTxnEditorPreview();
+}
+
+// Range parser: accept comma-separated tokens, each either an "N-M" range or
+// a single "N". Always ADDS to the current selection (so users can build up a
+// group across several Range… clicks). Use "↺ Clear editor" to start over.
+function txnSelectRange() {
+  const input = prompt(
+    'Add request indices to your current selection.\n\n' +
+    'Examples:\n' +
+    '  1-8             → indices 1 through 8\n' +
+    '  1-3, 5, 7-9     → indices 1, 2, 3, 5, 7, 8, 9\n' +
+    '  12              → just index 12\n\n' +
+    'Tip: use "↺ Clear editor" to start over, or run Range… multiple times to build the group.'
+  );
+  if (input === null) return;                    // user cancelled
+  const cleaned = (input || '').trim();
+  if (!cleaned) return;
+
+  const tokens   = cleaned.split(/[,;\s]+/).filter(Boolean);
+  const warnings = [];
+  let added      = 0;
+  let already    = 0;
+  const minIdx = txnAllRequests.length ? Math.min(...txnAllRequests.map(r => r.idx)) : 0;
+  const maxIdx = txnAllRequests.length ? Math.max(...txnAllRequests.map(r => r.idx)) : 0;
+  const knownIdx = new Set(txnAllRequests.map(r => r.idx));
+
+  for (const tok of tokens) {
+    const range  = tok.match(/^(\d+)\s*(?:-|\.\.|…|to)\s*(\d+)$/i);
+    const single = tok.match(/^(\d+)$/);
+    if (range) {
+      const lo = Math.min(+range[1], +range[2]);
+      const hi = Math.max(+range[1], +range[2]);
+      let inRange = 0;
+      for (let i = lo; i <= hi; i++) {
+        if (!knownIdx.has(i)) continue;
+        inRange++;
+        if (txnSelected.has(i)) { already++; continue; }
+        txnSelected.add(i); added++;
+      }
+      if (!inRange) warnings.push(`"${tok}" — no HAR requests in that range (valid idx: ${minIdx}–${maxIdx})`);
+    } else if (single) {
+      const i = +single[1];
+      if (!knownIdx.has(i)) {
+        warnings.push(`"${tok}" — no HAR request with that idx (valid idx: ${minIdx}–${maxIdx})`);
+      } else if (txnSelected.has(i)) {
+        already++;
+      } else {
+        txnSelected.add(i); added++;
+      }
+    } else {
+      warnings.push(`"${tok}" — not a valid range or index`);
+    }
+  }
+
+  renderTxnRequests();
+  _renderTxnEditorPreview();
+
+  const st = document.getElementById('txnSaveStatus');
+  if (st) {
+    const parts = [];
+    if (added)    parts.push(`+${added} added`);
+    if (already)  parts.push(`${already} already selected`);
+    if (warnings.length) parts.push(`${warnings.length} warning(s)`);
+    st.textContent = `📐 ${parts.join(' · ') || 'no changes'} — total ${txnSelected.size} selected.`;
+    st.style.color = warnings.length ? '#b45309' : '#0f5132';
+  }
+  if (warnings.length) {
+    alert('Some tokens were skipped:\n  ' + warnings.join('\n  '));
+  }
+}
+
+// Render the editor's "what's selected right now" panel. Each row shows the
+// HAR index, method, auto-label and URL path, with a one-click ✕ to drop it.
+function _renderTxnEditorPreview() {
+  const cnt  = document.getElementById('txnEditorSelectedCount');
+  const wrap = document.getElementById('txnEditorPreview');
+  if (cnt) {
+    const n = txnSelected.size;
+    cnt.textContent = `${n} request(s)`;
+    cnt.style.background = n ? '#dbeafe' : '#e2e8f0';
+    cnt.style.color      = n ? '#1e3a8a' : '#475569';
+  }
+  if (!wrap) return;
+  if (!txnSelected.size) {
+    wrap.innerHTML =
+      '<div class="muted" style="padding:14px;color:var(--text-muted);text-align:center;font-size:12px">' +
+      'No requests selected yet — tick rows below, click <strong>All</strong>, or use <strong>📐 Range…</strong>.' +
+      '</div>';
+    return;
+  }
+  const sorted = [...txnSelected].sort((a, b) => a - b);
+  wrap.innerHTML = sorted.map(idx => {
+    const r = txnAllRequests.find(x => x.idx === idx);
+    if (!r) {
+      return `<div class="mono" style="font-size:12px;padding:5px 10px;border-bottom:1px solid var(--row-divider);color:var(--err-fg)">
+        #${idx} — (not found in HAR — was the HAR re-uploaded?)
+        <button class="btn btn-secondary btn-sm" style="font-size:11px;padding:1px 8px;margin-left:8px" onclick="txnRemove(${idx})" title="Remove from selection">✕</button>
+      </div>`;
+    }
+    return `<div class="mono" style="font-size:12px;padding:5px 10px;border-bottom:1px solid var(--row-divider);display:flex;gap:8px;align-items:center;color:var(--text-1)">
+      <span style="color:var(--text-muted);min-width:32px">#${r.idx}</span>
+      <span style="color:var(--link-fg);font-weight:700;min-width:54px">${esc(r.method)}</span>
+      <span style="color:var(--kbd-fg);min-width:180px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.label)}">${esc(r.label)}</span>
+      <span style="color:var(--text-muted)">·</span>
+      <span style="flex:1;color:var(--text-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.path)}">${esc(r.path)}</span>
+      <button class="btn btn-secondary btn-sm" style="font-size:11px;padding:1px 8px" onclick="txnRemove(${r.idx})" title="Remove from selection">✕</button>
+    </div>`;
+  }).join('');
+}
+
+// One-click remove from the editor preview. Untick the corresponding row in
+// the table below as well, so the two views stay perfectly in sync.
+function txnRemove(idx) {
+  txnSelected.delete(idx);
+  const chk = document.querySelector(`.txn-chk[data-idx="${idx}"]`);
+  if (chk) chk.checked = false;
+  _renderTxnEditorPreview();
+}
+
+function renderTxnGroupList() {
+  const el = document.getElementById('txnGroupList');
+  if (!el) return;
+  if (!txnGroups.length) {
+    el.innerHTML =
+      '<div class="muted" style="font-size:12px;padding:8px 12px;border:1px dashed var(--border-dashed);border-radius:8px;background:var(--surface-inset);color:var(--text-3)">' +
+      'No groups yet — tick requests below, name your group, and click Save.' +
+      '</div>';
+    return;
+  }
+  el.innerHTML = txnGroups.map(g => {
+    const sortedIdx = [...g.request_indices].sort((a,b)=>a-b);
+    const contiguous = sortedIdx.length >= 2 &&
+      sortedIdx[sortedIdx.length-1] - sortedIdx[0] === sortedIdx.length - 1;
+    const rangeLabel = contiguous
+      ? `${sortedIdx[0]}…${sortedIdx[sortedIdx.length-1]}`
+      : sortedIdx.join(', ');
+    return `<div style="display:flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--border-soft);border-radius:8px;background:var(--surface-elev);color:var(--text-1)">
+      <span class="tag" style="background:var(--chip-green-bg);color:var(--chip-green-fg);font-weight:600;margin-right:6px">${esc(g.name)}</span>
+      <span class="muted" style="font-size:12px;color:var(--text-muted)">${g.request_indices.length} request(s) — idx [${esc(rangeLabel)}]</span>
+      <span style="flex:1"></span>
+      <button class="btn btn-secondary btn-sm" onclick="txnLoadIntoEditor(${JSON.stringify(g.name).replace(/"/g,'&quot;')})">✏️ Edit</button>
+      <button class="btn btn-secondary btn-sm" onclick="txnDeleteGroup(${JSON.stringify(g.name).replace(/"/g,'&quot;')})">🗑️ Delete</button>
+    </div>`;
+  }).join('');
+}
+
+function txnLoadIntoEditor(name) {
+  const g = txnGroups.find(x => x.name === name);
+  if (!g) return;
+  document.getElementById('txnGroupNameInput').value = g.name;
+  txnSelected = new Set(g.request_indices);
+  const st = document.getElementById('txnSaveStatus');
+  st.textContent = `✏️ Editing "${name}" — ${g.request_indices.length} request(s) loaded. Adjust ticks and click Save.`;
+  st.style.color = '#1d4ed8';
+  renderTxnRequests();
+  _renderTxnEditorPreview();
+}
+
+function resetTxnEditor() {
+  txnSelected = new Set();
+  document.getElementById('txnGroupNameInput').value = '';
+  const st = document.getElementById('txnSaveStatus');
+  if (st) { st.textContent = ''; st.style.color = ''; }
+  renderTxnRequests();
+  _renderTxnEditorPreview();
+}
+
+async function txnSaveGroup() {
+  const name = (document.getElementById('txnGroupNameInput').value || '').trim();
+  const st   = document.getElementById('txnSaveStatus');
+  if (!name) {
+    st.textContent = '❌ Group name required.'; st.style.color = '#b91c1c';
+    return;
+  }
+  if (!txnSelected.size) {
+    st.textContent = '❌ Pick at least one request first.'; st.style.color = '#b91c1c';
+    return;
+  }
+  // Replace (or insert) this group; other groups remain untouched. Server
+  // de-dupes if a selected idx belonged to another group (last-write wins).
+  const others = txnGroups.filter(g => g.name !== name);
+  const nextGroups = [
+    ...others,
+    { name, request_indices: [...txnSelected].sort((a,b)=>a-b) },
+  ];
+  const d = await post('/transaction_groups', { groups: nextGroups });
+  if (!d.ok) { st.textContent = '❌ ' + d.error; st.style.color = '#b91c1c'; return; }
+  txnGroups = d.groups || [];
+  st.textContent = '✅ ' + d.message + (d.warnings?.length ? ` (${d.warnings.length} warning(s))` : '');
+  st.style.color = '#0f5132';
+  document.getElementById('txnGroupBadge').textContent =
+    `${txnGroups.length} group${txnGroups.length === 1 ? '' : 's'}`;
+  // After save: clear editor so the user can start the NEXT group.
+  txnSelected = new Set();
+  document.getElementById('txnGroupNameInput').value = '';
+  renderTxnRequests();
+  renderTxnGroupList();
+  _renderTxnEditorPreview();
+}
+
+async function txnDeleteGroup(name) {
+  if (!confirm(`Delete transaction group "${name}"?\n\nThe individual request names will revert to "req_N_METHOD_resource" (no page prefix). Other groups are not affected.`)) return;
+  const next = txnGroups.filter(g => g.name !== name);
+  const d = await post('/transaction_groups', { groups: next });
+  if (!d.ok) { alert(d.error); return; }
+  txnGroups = d.groups || [];
+  document.getElementById('txnGroupBadge').textContent =
+    `${txnGroups.length} group${txnGroups.length === 1 ? '' : 's'}`;
+  renderTxnRequests();
+  renderTxnGroupList();
+}
+
+render();
+</script>
+</body>
+</html>

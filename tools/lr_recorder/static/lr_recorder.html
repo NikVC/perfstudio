@@ -1,0 +1,1634 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <title>LoadRunner Recorder — Performance Automation Hub</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('h2l-theme');
+        if (t !== 'dark' && t !== 'light') t = 'light';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (_) { document.documentElement.setAttribute('data-theme', 'light'); }
+    })();
+  </script>
+
+  <style>
+    :root, html[data-theme="light"] {
+      --bg-page:#f2f5fa; --surface-elev:#ffffff; --surface-inset:#f8fafc;
+      --text-1:#0f172a; --text-2:#334155; --text-3:#475569; --text-muted:#64748b;
+      --border-soft:#dce5f1; --border-faint:#eef2f7;
+      --accent:#0ea5e9; --accent-2:#0369a1;
+      --ok-bg:#dcfce7;  --ok-fg:#166534;
+      --warn-bg:#fef3c7; --warn-fg:#92400e;
+      --err-bg:#fee2e2;  --err-fg:#991b1b;
+      --info-bg:#dbeafe; --info-fg:#1e40af;
+      --code-bg:#0f172a; --code-fg:#e2e8f0;
+    }
+    html[data-theme="dark"] {
+      --bg-page:#0d1729; --surface-elev:#182840; --surface-inset:#0f1e38;
+      --text-1:#e8f0fa; --text-2:#cbd5e1; --text-3:#94a3b8; --text-muted:#64748b;
+      --border-soft:#253652; --border-faint:#1f2c46;
+      --accent:#38bdf8; --accent-2:#0ea5e9;
+      --ok-bg:rgba(74,222,128,.18); --ok-fg:#86efac;
+      --warn-bg:rgba(252,211,77,.16); --warn-fg:#fcd34d;
+      --err-bg:rgba(248,113,113,.18); --err-fg:#fca5a5;
+      --info-bg:rgba(96,165,250,.22); --info-fg:#93c5fd;
+      --code-bg:#0a1424; --code-fg:#e2e8f0;
+    }
+    html[data-theme="light"] { color-scheme: light; }
+    html[data-theme="dark"]  { color-scheme: dark;  }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 14px; line-height: 1.55;
+      background: var(--bg-page); color: var(--text-1);
+      min-height: 100vh; padding: 24px;
+    }
+    .wrap { max-width: 1320px; margin: 0 auto; }
+
+    .topbar {
+      display: flex; align-items: center; gap: 14px; margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+    .brand-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, #0ea5e9, #0369a1);
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: 700;
+      box-shadow: 0 6px 18px rgba(14,165,233,.32);
+    }
+    .topbar h1 { font-size: 18px; line-height: 1.2; }
+    .topbar h1 .sub {
+      display: block; font-size: 12px; color: var(--text-muted);
+      font-weight: 500; margin-top: 2px;
+    }
+    .topbar .spacer { flex: 1; }
+    .top-link {
+      color: var(--text-2); text-decoration: none;
+      font-weight: 600; font-size: 13px;
+      padding: 7px 13px; border-radius: 8px;
+      background: var(--surface-elev); border: 1px solid var(--border-soft);
+      cursor: pointer;
+    }
+    .top-link:hover { color: var(--accent); border-color: var(--accent); }
+
+    /* ── Unified LoadRunner tool nav ──────────────────────────────────
+       Identical block across all 5 LR pages. See the long comment in
+       tools/lr_runner/static/lr_runner.html for the full rationale.
+       Selectors win specificity over local ``.topbar a`` rules
+       without !important by using ``a.lr-nav-link``. */
+    .lr-tools-nav {
+      display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+    }
+    .lr-tools-nav a.lr-nav-link {
+      color: var(--text-2); text-decoration: none;
+      font-weight: 600; font-size: 12.5px;
+      padding: 7px 11px; border-radius: 8px;
+      background: var(--surface-elev); border: 1px solid var(--border-soft);
+      cursor: pointer; transition: all .15s; white-space: nowrap;
+    }
+    .lr-tools-nav a.lr-nav-link:hover {
+      color: var(--accent); border-color: var(--accent);
+    }
+    .lr-tools-nav a.lr-nav-link[aria-current="page"] {
+      background: var(--accent); color: #fff;
+      border-color: var(--accent);
+      cursor: default; pointer-events: none;
+    }
+    .lr-tools-nav a.lr-nav-link.lr-nav-hub {
+      background: var(--surface-inset);
+    }
+    .lr-tools-nav .lr-nav-sep {
+      display: inline-block; width: 1px; height: 20px;
+      background: var(--border-soft); margin: 0 4px;
+    }
+    .badge-tool {
+      background: linear-gradient(135deg, #38bdf8, #0369a1); color: #fff;
+      font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+      letter-spacing: .4px; text-transform: uppercase;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 380px;
+      gap: 22px;
+    }
+    @media (max-width: 1100px) { .shell { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface-elev); border: 1px solid var(--border-soft);
+      border-radius: 14px; padding: 18px;
+    }
+    .panel h2 { font-size: 16px; margin-bottom: 4px; }
+    .panel .panel-sub {
+      font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px;
+    }
+    .panel + .panel { margin-top: 14px; }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600;
+      border: 1px solid var(--border-faint); background: var(--surface-inset);
+      color: var(--text-3);
+    }
+    .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); }
+    .pill.ok { color: var(--ok-fg); border-color: var(--ok-fg); background: var(--ok-bg); }
+    .pill.ok .dot { background: var(--ok-fg); }
+    .pill.err { color: var(--err-fg); border-color: var(--err-fg); background: var(--err-bg); }
+    .pill.err .dot { background: var(--err-fg); }
+    .pill.warn { color: var(--warn-fg); border-color: var(--warn-fg); background: var(--warn-bg); }
+    .pill.warn .dot { background: var(--warn-fg); }
+
+    .health-row {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+    .field label {
+      font-size: 11px; font-weight: 600; color: var(--text-2);
+      text-transform: uppercase; letter-spacing: .3px;
+    }
+    .field input, .field select, .field textarea {
+      padding: 8px 10px; border-radius: 7px;
+      border: 1px solid var(--border-soft); background: var(--surface-inset);
+      color: var(--text-1); font-size: 13px; font-family: inherit;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      outline: none; border-color: var(--accent);
+    }
+    .field .hint { font-size: 10.5px; color: var(--text-muted); }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+    .btn {
+      padding: 10px 16px; border-radius: 8px;
+      border: 1px solid var(--accent); background: var(--accent); color: #fff;
+      font-weight: 600; font-size: 13px; cursor: pointer; font-family: inherit;
+    }
+    .btn:hover:not(:disabled) { background: var(--accent-2); border-color: var(--accent-2); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn.big { width: 100%; padding: 12px 16px; font-size: 14px; }
+    .btn.secondary {
+      background: var(--surface-elev); color: var(--text-2);
+      border: 1px solid var(--border-soft);
+    }
+    .btn.secondary:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+    .btn.danger {
+      background: var(--err-bg); color: var(--err-fg);
+      border: 1px solid var(--err-fg);
+    }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+    .steps-editor {
+      width: 100%; min-height: 280px; resize: vertical;
+      font-family: "Consolas", "Monaco", monospace; font-size: 12px;
+      line-height: 1.5;
+    }
+    .mode-tabs { display: flex; gap: 0; margin-bottom: 10px; }
+    .mode-tab {
+      padding: 6px 12px; border-radius: 6px 6px 0 0;
+      background: var(--surface-inset);
+      border: 1px solid var(--border-soft);
+      border-bottom: none;
+      font-size: 12px; font-weight: 600; color: var(--text-3);
+      cursor: pointer;
+    }
+    .mode-tab.active {
+      background: var(--surface-elev); color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .status-grid {
+      display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px;
+      font-size: 12.5px;
+    }
+    .status-grid .k {
+      color: var(--text-muted); text-transform: uppercase;
+      letter-spacing: .3px; font-size: 11px; font-weight: 600;
+      align-self: start;
+    }
+    .status-grid .v {
+      color: var(--text-1); font-weight: 500;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .status-grid .v code {
+      background: var(--surface-inset); padding: 1px 6px; border-radius: 4px;
+      font-size: 11.5px;
+      overflow-wrap: anywhere;
+      word-break: break-all;
+      max-width: 100%;
+      display: inline-block;
+      vertical-align: bottom;
+    }
+
+    .trace-pane {
+      background: var(--code-bg); color: var(--code-fg);
+      border-radius: 10px; padding: 12px;
+      font-family: "Consolas", "Monaco", monospace; font-size: 11.5px;
+      max-height: 280px; overflow-y: auto;
+      margin-top: 12px;
+    }
+    .trace-line { white-space: pre-wrap; word-break: break-all; }
+    .trace-line .ts { color: rgba(255,255,255,.45); }
+    .trace-line .ev { color: #7dd3fc; }
+
+    .empty-msg { color: var(--text-muted); font-size: 12px; padding: 20px; text-align: center; }
+
+    .preview-pane {
+      background: var(--code-bg); color: var(--code-fg);
+      border-radius: 10px; padding: 12px;
+      font-family: "Consolas", "Monaco", monospace; font-size: 11.5px;
+      max-height: 360px; overflow: auto;
+      white-space: pre;
+    }
+  </style>
+  <link rel="stylesheet" href="/static/lr_stepper.css">
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <a class="top-link" href="/" title="Hub">← Hub</a>
+    <!-- Persistent step stepper. data-current="record" highlights
+         Step 1 in the bar; the rest of the bar still acts as
+         navigation so the user can jump anywhere in the workflow.
+         See /static/lr_stepper.js for status-icon polling logic. -->
+    <div id="lrStepperMount" class="lr-stepper-mount" data-current="record"></div>
+    <button class="top-link" id="themeToggle">☀️</button>
+  </div>
+
+  <div class="shell">
+
+    <!-- ── Left column: editor + run ──────────────────────────────── -->
+    <main>
+      <div class="panel">
+        <h2>1. Define your workflow</h2>
+        <p class="panel-sub">
+          Three ways to describe the journey:
+          <b>URL list</b> (quick smoke — first-page loads only),
+          <b>Keywords</b> (plain-English clicks/fills — drives the UI),
+          or <b>Step JSON</b> (full power for advanced users).
+        </p>
+
+        <div class="field">
+          <label>Base URL (optional — first navigation)</label>
+          <input type="text" id="f-base"
+                 placeholder="https://example.test"
+                 spellcheck="false" autocomplete="off">
+        </div>
+
+        <div class="mode-tabs" id="modeTabs">
+          <div class="mode-tab active" data-mode="urls">URL list</div>
+          <div class="mode-tab"        data-mode="keywords">Keywords</div>
+          <div class="mode-tab"        data-mode="json">Step JSON</div>
+        </div>
+        <textarea id="stepsArea" class="steps-editor steps-editor"
+                  spellcheck="false" autocomplete="off"></textarea>
+        <div class="hint" id="modeHint" style="margin-top:4px; font-size:10.5px; color:var(--text-muted)"></div>
+
+        <div class="row-3" style="margin-top:14px">
+          <div class="field">
+            <label>Script name</label>
+            <input type="text" id="f-name" value="recorded_script"
+                   spellcheck="false">
+          </div>
+          <div class="field">
+            <label>Viewport</label>
+            <select id="f-viewport">
+              <option value="1280x800">1280 × 800 (laptop)</option>
+              <option value="1920x1080">1920 × 1080 (full HD)</option>
+              <option value="768x1024">768 × 1024 (tablet)</option>
+              <option value="375x812">375 × 812 (mobile)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label title="Pause once at the very end of the recording so trailing analytics / lazy-loaded requests land in the HAR.">
+              Quiet wait (ms)
+            </label>
+            <input type="number" id="f-wait" value="1500" min="0" max="60000">
+          </div>
+          <div class="field">
+            <!-- Auto-wait between steps. Lets the user drop the
+                 ``wait_ms 3000`` lines they used to sprinkle through
+                 their DSL just to give the page time to react. The
+                 wait is NOT a step, so transactions stay named after
+                 the user's actual action ("click Login") instead of
+                 the polluting ``Step 4: wait_ms`` we used to see in
+                 the report. Default 0 = off (preserves the old
+                 behaviour for users who already have explicit
+                 wait_ms verbs in their DSL). 1500ms is a sensible
+                 starting point for most SPAs. -->
+            <label title="Pause inserted automatically AFTER every step. Replaces the need to scatter wait_ms verbs through your DSL. Set 0 to disable.">
+              Auto-wait between steps (ms)
+            </label>
+            <input type="number" id="f-inter-wait" value="0" min="0" max="60000">
+          </div>
+        </div>
+
+        <div style="display:flex; gap:14px; flex-wrap:wrap; margin:8px 0">
+          <label style="font-size:12px"><input type="checkbox" id="f-headless" checked> Run browser headless</label>
+          <label style="font-size:12px" title="Drops images, fonts, video, real CSS/JS bundles. AEM servlets and JSONP endpoints disguised as .js are auto-rescued.">
+            <input type="checkbox" id="f-static" checked> Drop static resources (CSS/JS/img) from Action.c
+            <span style="color:var(--text-muted); font-size:11px">(servlets &amp; JSONP auto-kept)</span>
+          </label>
+          <label style="font-size:12px" title="Auto-clicks OneTrust / Cookiebot / TrustArc / Quantcast / didomi accept buttons after every page navigation. Prevents 'subtree intercepts pointer events' timeouts on the first user click. Uncheck if you want the consent click to be an explicit step in your script.">
+            <input type="checkbox" id="f-consent" checked> Auto-dismiss cookie / consent banners
+            <span style="color:var(--text-muted); font-size:11px">(OneTrust, Cookiebot, &hellip;)</span>
+          </label>
+          <label style="font-size:12px" title="Records DOM snapshots, screenshots, network calls, console logs and source stacks for every step. Download trace.zip after the run and open it with `python -m playwright show-trace trace.zip` to scrub through the timeline and see exactly what was on screen when a click timed out.">
+            <input type="checkbox" id="f-trace" checked> Record Playwright trace
+            <span style="color:var(--text-muted); font-size:11px">(scrubbable timeline of every step)</span>
+          </label>
+          <label style="font-size:12px" title="Records a .webm video of the headless browser. Larger files than the trace (10-100 MB) and no per-step timeline, but easier to share if you want to show stakeholders what the script does.">
+            <input type="checkbox" id="f-video"> Record video (.webm)
+            <span style="color:var(--text-muted); font-size:11px">(larger file, opt-in)</span>
+          </label>
+          <label style="font-size:12px" title="Wraps every click / fill / goto in its own lr_start_transaction() / lr_end_transaction() block. The LoadRunner report then breaks down response time PER USER ACTION (e.g. T2_click_Continue, T3_fill_Email) instead of one giant Action bucket — vastly easier to read.">
+            <input type="checkbox" id="f-tx" checked> Wrap every click in a named transaction
+            <span style="color:var(--text-muted); font-size:11px">(per-step response-time in the LR report)</span>
+          </label>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn big" id="recordBtn">⏺ Start recording</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn secondary" id="cancelBtn" disabled>Cancel</button>
+          <button class="btn secondary" id="resetBtn" style="margin-left:auto">Reset</button>
+        </div>
+      </div>
+
+      <div class="panel" id="livePanel">
+        <h2 style="display:flex; align-items:center; gap:8px">
+          Live browser view
+          <span id="liveDot" style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#94a3b8" title="Idle"></span>
+          <span id="liveLabel" style="font-size:12px; color:var(--text-muted); font-weight:normal">idle</span>
+        </h2>
+        <p class="panel-sub">A fresh screenshot is captured after each step and during stuck clicks. Updates every ~800&nbsp;ms while the recorder is running.</p>
+        <div id="liveWrap" style="position:relative; background:#0f172a; border-radius:6px; overflow:hidden; aspect-ratio:1280/800; display:flex; align-items:center; justify-content:center">
+          <div id="liveEmpty" style="color:#94a3b8; font-size:13px; text-align:center; padding:24px">
+            No frame yet.<br>
+            <span style="font-size:11px">Start a recording — the first frame appears after step 0.</span>
+          </div>
+          <img id="liveImg" alt="Live browser view" style="display:none; max-width:100%; max-height:100%; width:auto; height:auto">
+        </div>
+        <div style="display:flex; gap:10px; font-size:11px; color:var(--text-muted); margin-top:6px; flex-wrap:wrap">
+          <span><strong>Last:</strong> <span id="liveReason">—</span></span>
+          <span><strong>Step:</strong> <span id="liveStep">—</span></span>
+          <span><strong>Age:</strong> <span id="liveAge">—</span></span>
+          <span style="margin-left:auto">
+            <label style="user-select:none"><input type="checkbox" id="liveAuto" checked> auto-refresh</label>
+          </span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>3. Generated Action.c</h2>
+        <p class="panel-sub">Preview the VuGen source the recorder produced.</p>
+        <div id="previewWrap"><div class="empty-msg">No script yet. Record first.</div></div>
+      </div>
+
+      <div class="panel">
+        <h2>Trace</h2>
+        <p class="panel-sub">Live event log — what the recorder is doing.</p>
+        <div class="trace-pane" id="tracePane">
+          <div class="empty-msg" style="color:#94a3b8">No events yet.</div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ── Right column: status + outputs ─────────────────────────── -->
+    <aside>
+      <div class="panel">
+        <h2>Readiness</h2>
+        <p class="panel-sub">Local services the recorder needs.</p>
+        <div class="health-row">
+          <span class="pill" id="pillPw"><span class="dot"></span>Playwright…</span>
+        </div>
+        <div id="healthHint" style="font-size:11px; color:var(--text-muted); line-height:1.45"></div>
+      </div>
+
+      <div class="panel">
+        <h2 id="runHeader">No run yet</h2>
+        <p class="panel-sub" id="runSub">Click <strong>Start recording</strong> to begin.</p>
+
+        <div class="status-grid" id="statsGrid">
+          <div class="k">Status</div>     <div class="v" id="s-status">idle</div>
+          <div class="k">Captured</div>   <div class="v" id="s-captured">0 requests</div>
+          <div class="k">Current step</div><div class="v" id="s-step">—</div>
+          <div class="k">HAR size</div>   <div class="v" id="s-har">—</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>2. Output</h2>
+        <p class="panel-sub">Recorded zip → Action.c. Send to the LR Agent in one click.</p>
+
+        <div id="outputBlock" class="empty-msg">No output yet — record first.</div>
+
+        <div class="btn-row">
+          <button class="btn"           id="sendBtn"  disabled>→ Send to LR Agent</button>
+          <!-- Direct path to Runner. The Runner can also pick up the
+               downloaded ``Script .zip`` via its "Upload a script zip"
+               widget — useful when the script is already clean and
+               doesn't need correlation/enhance. The unified top-nav
+               always offers this path; we surface it here too so the
+               option is discoverable in context. -->
+          <a class="btn secondary" href="/tools/lr-runner"
+             id="openInRunnerBtn"
+             title="Skip enhance + correlator. Open Phase 2 (Runner) directly; upload your Script .zip there to start executing.">
+             → Open in LR Runner
+          </a>
+        </div>
+        <div class="btn-row">
+          <button class="btn secondary" id="dlBundle"    disabled>↓ Script .zip</button>
+          <button class="btn secondary" id="dlSnapshots" disabled>↓ snapshots.zip</button>
+          <button class="btn secondary" id="dlHar"       disabled>↓ HAR</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn secondary" id="dlTrace"     disabled title="Open with: python -m playwright show-trace trace.zip">↓ Trace .zip (debug)</button>
+          <button class="btn secondary" id="dlVideo"     disabled>↓ Video .webm</button>
+        </div>
+        <div style="font-size:10.5px; color:var(--text-muted); margin-top:4px; line-height:1.45">
+          Upload <code>snapshots.zip</code> to the
+          <a href="/tools/loadrunner" style="color:var(--accent)">Correlator</a>'s
+          "Upload snapshots" step to enable dependency-based correlation.
+        </div>
+        <div style="font-size:10.5px; color:var(--text-muted); margin-top:6px; line-height:1.45">
+          <strong>Debug a stuck step:</strong> download <code>trace.zip</code>, then in a terminal run
+          <code style="background:var(--bg-alt); padding:1px 4px; border-radius:3px">python -m playwright show-trace trace.zip</code>
+          — opens an interactive timeline with DOM snapshots, screenshots,
+          network and console for every step.
+        </div>
+      </div>
+
+      <!-- ── 3. Script library (persistent across restarts) ─────────────
+           Each new recording overwrites the live workspace, so without
+           saving you lose the old recording. Saved entries survive
+           server restarts AND /rec/reset, and can be loaded back as
+           the active recording at any time. -->
+      <div class="panel">
+        <h2>3. Saved recordings</h2>
+        <p class="panel-sub">
+          Snapshot the current recording so a fresh one doesn't overwrite
+          it. Saved entries survive server restarts and "Re-record".
+        </p>
+
+        <!-- Save current recording -->
+        <div id="libSaveBlock"
+             style="border:1px dashed var(--border, #cbd5e1);
+                    border-radius:6px; padding:10px 12px; margin-bottom:10px;
+                    background:var(--bg-alt, #f8fafc)">
+          <div style="font-weight:600; margin-bottom:6px; font-size:13px">
+            Save the current recording
+          </div>
+          <input id="libSaveName" type="text" placeholder="e.g. iphone17_flow"
+                 style="width:100%; padding:6px 8px; border-radius:4px;
+                        border:1px solid var(--border); font-size:13px;
+                        font-family:inherit; margin-bottom:6px"
+                 maxlength="64"
+                 title="Letters, digits, '_' and '-' only. Punctuation gets folded.">
+          <input id="libSaveDesc" type="text"
+                 placeholder="Optional description (max 500 chars)"
+                 style="width:100%; padding:6px 8px; border-radius:4px;
+                        border:1px solid var(--border); font-size:13px;
+                        font-family:inherit; margin-bottom:8px"
+                 maxlength="500">
+          <button id="libSaveBtn" class="btn secondary" type="button" disabled
+                  style="width:100%">
+            Save to library
+          </button>
+          <div id="libSaveStatus"
+               style="font-size:11.5px; color:var(--text-muted);
+                      margin-top:6px; min-height:14px"></div>
+        </div>
+
+        <!-- List of saved entries -->
+        <div id="libListBlock">
+          <div id="libListEmpty" class="empty-msg" style="display:none">
+            No saved recordings yet.
+          </div>
+          <div id="libList"></div>
+        </div>
+
+        <div style="font-size:10.5px; color:var(--text-muted);
+                    margin-top:6px; line-height:1.45">
+          <strong>Tip:</strong> use <em>Load</em> on a saved entry to make
+          it the active recording — then continue to the Enhance/Scenario
+          steps as usual.
+        </div>
+      </div>
+    </aside>
+
+  </div>
+</div>
+
+<!-- ── Recording-failed recovery modal ─────────────────────────────────────
+     Triggered ONCE when /rec/state.status flips from anything to 'failed'.
+     The user always has at least one of two clear next steps:
+
+       • "Use partial recording for enhancement" — the recorder converts
+         the HAR captured BEFORE the failure into a (smaller) Action.c
+         bundle on its way out, so the agent can still correlate /
+         analyse what we have. Disabled if no bundle exists (e.g. the
+         failure was on step 0, before any requests were captured).
+
+       • "Re-record complete flow" — wipes the workspace and reloads
+         the page so the user can edit their script and try again
+         without leftover state confusing the next run.
+
+     Modal is positioned outside the main layout so the click outside
+     the dialog is dismissable and tab focus naturally moves to the
+     primary action. ARIA labels are present so screen readers
+     announce the dialog as a dialog. -->
+<div id="failModal"
+     class="fail-modal-shroud"
+     style="display:none; position:fixed; inset:0; z-index:9000;
+            background:rgba(15,23,42,0.55); backdrop-filter:blur(2px);
+            align-items:center; justify-content:center;"
+     role="dialog" aria-modal="true" aria-labelledby="failModalTitle">
+  <div class="fail-modal-card"
+       style="max-width:520px; width:90%; background:var(--bg, #fff);
+              border-radius:10px; box-shadow:0 18px 46px rgba(15,23,42,0.32);
+              padding:24px 26px;">
+    <h2 id="failModalTitle"
+        style="margin:0 0 8px; font-size:18px; color:var(--err-fg, #b91c1c)">
+      Recording failed
+    </h2>
+    <div id="failModalBody"
+         style="font-size:13px; color:var(--text, #1f2937); line-height:1.5;
+                margin-bottom:14px; max-height:200px; overflow-y:auto;
+                white-space:pre-wrap; word-break:break-word;
+                background:var(--bg-alt, #f8fafc); padding:10px 12px;
+                border-radius:6px; border:1px solid var(--border, #e5e7eb)">
+      <!-- Filled by JS with the failure message + which step died. -->
+    </div>
+    <div id="failModalStats"
+         style="font-size:12px; color:var(--text-muted, #64748b);
+                margin-bottom:18px; line-height:1.5">
+      <!-- Filled by JS with how many requests were captured so far. -->
+    </div>
+    <!-- Lock-diagnostic checklist. Populated by showFailureModal() ONLY
+         when the failure was a file-in-use (WinError 32) error and the
+         user can resolve it without re-recording. Hidden in all other
+         failure modes. -->
+    <div id="failModalDiagnostic"
+         style="display:none; margin-bottom:18px; padding:10px 12px;
+                background:#fef3c7; border:1px solid #fbbf24;
+                border-radius:6px; font-size:12px;
+                color:#92400e; line-height:1.55">
+      <!-- Filled by JS: a one-line hint + a bulleted "things to try" list. -->
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end">
+      <button class="btn secondary" id="failModalDismiss" type="button">
+        Stay on this page
+      </button>
+      <!-- Retry-conversion path: only enabled when the failure was a
+           recoverable file-lock during the HAR→Action.c stage. The
+           HAR is still on disk so a fresh attempt can succeed once
+           the user closes the offending process (VuGen, Explorer
+           preview pane, antivirus). Hidden in all other failure
+           modes so we don't tempt users into pointless retries. -->
+      <button class="btn"           id="failModalRetryConvert" type="button"
+              style="display:none; background:#10b981; color:white"
+              title="Re-run the conversion against the HAR already on disk — no need to re-record. Close the locking process first (see the checklist above) and click this.">
+        Retry conversion now
+      </button>
+      <button class="btn"           id="failModalEnhance" type="button" disabled
+              title="Hand off the partial Action.c (everything captured up to the failure) to the LR Agent for correlation and enhancement.">
+        Use partial recording for enhancement
+      </button>
+      <button class="btn primary"   id="failModalRerecord" type="button"
+              style="background:var(--accent, #2563eb); color:white"
+              title="Wipe the workspace and reload the page so you can fix the script and try again.">
+        Re-record complete flow
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── Cross-page nav highlight ──────────────────────────────────────
+  // See lr_runner.html for the full rationale; same IIFE on every LR
+  // page so the active tab pill is data-driven.
+  (function highlightCurrentLrTool() {
+    var path = window.location.pathname.replace(/\/$/, '');
+    var slugs = {
+      '/tools/lr-pipeline': 'pipeline',
+      '/tools/lr-recorder': 'recorder',
+      '/tools/loadrunner':  'correlator',
+      '/tools/lr-runner':   'runner',
+      '/tools/lr-agent':    'agent',
+    };
+    var here = slugs[path];
+    if (!here) return;
+    var link = document.querySelector('.lr-nav-link[data-nav="' + here + '"]');
+    if (link) link.setAttribute('aria-current', 'page');
+  })();
+
+  // ── Theme toggle ───────────────────────────────────────────────────
+  const themeBtn = document.getElementById('themeToggle');
+  function refreshThemeIcon() {
+    const t = document.documentElement.getAttribute('data-theme') || 'light';
+    themeBtn.textContent = (t === 'dark') ? '🌙' : '☀️';
+  }
+  themeBtn.addEventListener('click', () => {
+    const cur = document.documentElement.getAttribute('data-theme') || 'light';
+    const next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('h2l-theme', next); } catch (_) {}
+    refreshThemeIcon();
+  });
+  refreshThemeIcon();
+
+  function escapeHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+      ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  }
+
+  // Strip the scheme from a URL so the rescued-example chip stays
+  // compact ("example.com/foo" instead of "https://example.com/foo").
+  // Pulled out of the template literal so we don't have to nest
+  // backslash-heavy regex escaping inside a backtick string — that
+  // route caused subtle parser issues across browsers.
+  function _hostPathFromUrl(u) {
+    if (!u) return '';
+    var s = String(u);
+    var i = s.indexOf('://');
+    if (i >= 0) s = s.slice(i + 3);
+    if (s.length > 80) s = s.slice(0, 80) + '\u2026';
+    return s;
+  }
+
+  // ── Mode tabs (URL list vs JSON steps) ─────────────────────────────
+  let currentMode = 'urls';
+  const tabs = document.querySelectorAll('.mode-tab');
+  const stepsArea = document.getElementById('stepsArea');
+  const modeHint = document.getElementById('modeHint');
+
+  const PLACEHOLDER_URLS = (
+    `# One URL per line. Recorder visits each in order.\n` +
+    `# Lines starting with # are ignored.\n\n` +
+    `https://httpbin.org/\n` +
+    `https://httpbin.org/get\n` +
+    `https://httpbin.org/headers\n`
+  );
+  const PLACEHOLDER_KEYWORDS = (
+    `# Plain-English steps. One verb per line.\n` +
+    `# Verbs: goto, click, fill, select, type, press, wait, wait_ms, screenshot\n` +
+    `# Locators are by visible text or label - no CSS needed.\n` +
+    `# Tip 1: leave the "Auto-dismiss cookie / consent banners" checkbox on\n` +
+    `#        and do NOT add a manual "click Accept all cookies" step.\n` +
+    `# Tip 2: instead of writing wait_ms between every line, set\n` +
+    `#        "Auto-wait between steps (ms)" above (e.g. 1500). The pause\n` +
+    `#        is global, doesn't pollute transaction names, and the\n` +
+    `#        report stays focused on real user actions.\n\n` +
+    `goto https://shop.example.com\n` +
+    `fill Search = iPhone 16\n` +
+    `press Enter\n` +
+    `click iPhone 16\n` +
+    `click Orange\n` +
+    `click 256GB\n` +
+    `click Continue\n` +
+    `wait Added to cart\n`
+  );
+  const PLACEHOLDER_JSON = JSON.stringify([
+    {"action": "goto",  "url":   "https://example.test/login"},
+    {"action": "fill",  "selector": "#email",    "value": "alice@test.com"},
+    {"action": "fill",  "selector": "#password", "value": "secret"},
+    {"action": "click", "selector": "button[type=submit]"},
+    {"action": "wait",  "selector": ".dashboard", "timeout": 10000}
+  ], null, 2);
+
+  const PLACEHOLDERS = {
+    urls:     PLACEHOLDER_URLS,
+    keywords: PLACEHOLDER_KEYWORDS,
+    json:     PLACEHOLDER_JSON
+  };
+  const HINTS = {
+    urls:     'Each line becomes a goto step. Use # for comments.',
+    keywords: 'Drives the browser using plain words. Verbs: goto, click, fill <label> = <value>, select <label> = <value>, type, press, wait, wait_ms.',
+    json:     'JSON array of {action, ...} objects. Supported: goto, click, fill, press, wait, wait_ms, wait_url, scroll, screenshot, click_text, fill_label, select_label, type, press_key, wait_text.'
+  };
+
+  function setMode(mode) {
+    currentMode = mode;
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.mode === mode));
+    modeHint.textContent = HINTS[mode] || '';
+    const cur = stepsArea.value.trim();
+    const isAnyPlaceholder = Object.values(PLACEHOLDERS).some(p => stepsArea.value === p);
+    if (!cur || isAnyPlaceholder) {
+      stepsArea.value = PLACEHOLDERS[mode];
+    }
+  }
+  tabs.forEach(t => t.addEventListener('click', () => setMode(t.dataset.mode)));
+  setMode('urls');
+
+  // ── Network ────────────────────────────────────────────────────────
+  async function refresh() {
+    try {
+      const r = await fetch('/rec/state', { cache: 'no-store' });
+      const doc = await r.json();
+      renderState(doc.state || {}, !!doc.running);
+    } catch (e) { /* swallow */ }
+  }
+
+  async function refreshHealth() {
+    try {
+      const r = await fetch('/rec/health', { cache: 'no-store' });
+      const doc = await r.json();
+      renderHealth(doc.playwright || {});
+    } catch (e) {
+      renderHealth({ ok: false, error: 'fetch failed' });
+    }
+  }
+
+  function renderHealth(p) {
+    const pill = document.getElementById('pillPw');
+    pill.classList.remove('ok', 'err', 'warn');
+    if (p.ok) {
+      pill.classList.add('ok');
+      pill.innerHTML = '<span class="dot"></span>Playwright ✓';
+      document.getElementById('healthHint').textContent = '';
+    } else {
+      pill.classList.add('err');
+      pill.innerHTML = '<span class="dot"></span>Playwright not ready';
+      document.getElementById('healthHint').innerHTML =
+        escapeHtml(p.error || 'Unknown error.').replace(/\n/g, '<br>');
+    }
+  }
+
+  function renderState(state, running) {
+    const status = state.status || 'idle';
+    const stats = state.stats || {};
+    const conv  = state.convert || {};
+
+    // Header
+    const head = document.getElementById('runHeader');
+    const sub  = document.getElementById('runSub');
+    const labelMap = {
+      idle:       ['No run yet',        'Click Start recording to begin.'],
+      recording:  ['Recording…',        'The browser is driving your steps.'],
+      converting: ['Converting…',       'HAR → request specs → Action.c.'],
+      finished:   ['Finished',          'Bundle ready. Send it to the LR Agent or download.'],
+      failed:     ['Failed',            'See trace for the error.'],
+      cancelled:  ['Cancelled',         'Recording was cancelled.'],
+    };
+    const [lbl, sublbl] = labelMap[status] || [status, ''];
+    head.textContent = state.run_id ? `${lbl} — ${state.run_id}` : lbl;
+    sub.textContent  = sublbl;
+
+    document.getElementById('s-status').textContent   = status;
+    document.getElementById('s-captured').textContent = `${stats.captured_requests || 0} requests`;
+    const cur = stats.current_step;
+    document.getElementById('s-step').textContent = (cur == null) ? '—' : `#${cur}`;
+    const bytes = stats.har_bytes || 0;
+    document.getElementById('s-har').textContent = bytes
+      ? `${bytes.toLocaleString()} bytes` : '—';
+
+    // Buttons
+    document.getElementById('recordBtn').disabled = running;
+    document.getElementById('cancelBtn').disabled = !running;
+    document.getElementById('resetBtn').disabled  = running;
+
+    const hasOutput = (status === 'finished' && conv.ok);
+    document.getElementById('dlBundle').disabled    = !hasOutput;
+    document.getElementById('dlSnapshots').disabled = !(hasOutput && (conv.snapshots_count || 0) > 0);
+    document.getElementById('sendBtn').disabled     = !hasOutput;
+    // Save to library only when there's actually something to save —
+    // a half-finished workspace would create a corrupt library entry.
+    const libSaveBtn = document.getElementById('libSaveBtn');
+    if (libSaveBtn) libSaveBtn.disabled = !hasOutput;
+    const libSaveStatus = document.getElementById('libSaveStatus');
+    if (libSaveStatus && !hasOutput) {
+      libSaveStatus.textContent = 'Finish a recording first to enable saving.';
+      libSaveStatus.style.color = 'var(--text-muted)';
+    } else if (libSaveStatus && libSaveStatus.dataset.set !== '1') {
+      libSaveStatus.textContent = 'Ready to save the current bundle.';
+      libSaveStatus.style.color = 'var(--text-muted)';
+    }
+    // HAR exists once recording finishes regardless of conversion success.
+    document.getElementById('dlHar').disabled = !(['finished','failed','cancelled'].includes(status));
+    // Trace + video are written by the Playwright session itself, so
+    // they're available even when the post-recording HAR-to-Action.c
+    // conversion fails. That's the case the user needs them MOST in.
+    const artifacts = (state.artifacts || {});
+    document.getElementById('dlTrace').disabled =
+      !(artifacts.trace_path && artifacts.trace_bytes > 0);
+    document.getElementById('dlVideo').disabled =
+      !(artifacts.video_path && artifacts.video_bytes > 0);
+
+    // ── Failure-recovery modal (one-shot per status transition) ─────
+    // Shows the user a clear "use partial recording OR re-record"
+    // choice when a run dies mid-flow. Detected by tracking the
+    // PREVIOUS status — we only pop the modal on the FIRST poll that
+    // sees 'failed' so the user isn't nagged on every 2s tick.
+    if (status === 'failed' && window.__prevRecStatus !== 'failed') {
+      showFailureModal(state);
+    }
+    // When the user re-records / resets, hide any open modal so the
+    // popup never lingers across runs.
+    if (status !== 'failed' && document.getElementById('failModal').style.display !== 'none') {
+      document.getElementById('failModal').style.display = 'none';
+    }
+    window.__prevRecStatus = status;
+
+    // Output block
+    const out = document.getElementById('outputBlock');
+    if (hasOutput) {
+      const w  = (conv.warnings || []);
+      const sm = (conv.summary  || {});
+
+      // Compose a "what was captured" breakdown so the user can SEE that
+      // iframes + cross-host APIs + XHR/fetch calls really made it in.
+      const km   = sm.kept_by_method   || {};
+      const kk   = sm.kept_by_kind     || {};
+      const kh   = sm.kept_hosts       || [];
+      const ifr  = sm.has_iframes ? 'yes' : 'no';
+      const ws   = sm.websocket_handshakes || 0;
+
+      function tally(o) {
+        return Object.entries(o)
+          .sort((a, b) => b[1] - a[1])
+          .map(([k, v]) => `<strong>${v}</strong>&nbsp;${escapeHtml(k)}`)
+          .join(', ') || '—';
+      }
+
+      const snapCount = conv.snapshots_count || 0;
+      const snapKB    = (conv.snapshots_zip_bytes || 0) / 1024;
+      const snapExt   = sm.snapshots_by_ext || {};
+      const snapTrunc = sm.snapshots_truncated || 0;
+
+      // API-path rescue: how many URLs that LOOKED static (e.g. AEM
+      // servlets ending in ``.js``) survived the filter thanks to the
+      // ``_looks_api_like`` override. Surfaced as a separate row so
+      // users immediately see that real backend hits were not lost to
+      // the "drop static" toggle.
+      const rescued = sm.api_path_rescued || 0;
+      const rescuedExamples = sm.api_path_rescued_examples || [];
+
+      out.innerHTML = `
+        <div class="status-grid">
+          <div class="k">In Action.c</div>       <div class="v">${conv.request_count || 0} steps · ${conv.action_c_lines || 0} lines · ${(conv.zip_bytes || 0).toLocaleString()} bytes</div>
+          <div class="k">HAR captured</div>      <div class="v">${sm.total_entries || conv.request_count || 0} requests total · ${sm.static_skipped || 0} static dropped${(sm.non_load_methods_skipped || 0) ? ` · ${sm.non_load_methods_skipped} preflight (${tally(sm.non_load_methods_skipped_by_method || {})}) dropped` : ''}</div>
+          ${rescued ? `<div class="k">API-path rescued</div><div class="v">${rescued} servlet/JSONP endpoint(s) kept that the &ldquo;drop static&rdquo; rule would have dropped${rescuedExamples.length ? ` &mdash; e.g. <code style="font-size:11px">${escapeHtml(_hostPathFromUrl(rescuedExamples[0]))}</code>` : ''}</div>` : ''}
+          <div class="k">By method</div>         <div class="v">${tally(km)}</div>
+          <div class="k">By body kind</div>      <div class="v">${tally(kk)}</div>
+          <div class="k">Distinct hosts</div>    <div class="v">${kh.length} (${kh.slice(0, 6).map(escapeHtml).join(', ')}${kh.length > 6 ? ` +${kh.length - 6} more` : ''})</div>
+          <div class="k">iFrames captured</div>  <div class="v">${ifr}</div>
+          <div class="k">Snapshots</div>         <div class="v">${snapCount} bundles · ${snapKB.toFixed(1)} KB zip · ${tally(snapExt)}${snapTrunc ? ` · ${snapTrunc} truncated` : ''}</div>
+          ${ws ? `<div class="k">WebSocket handshakes</div><div class="v">${ws} (frames not recorded \u2014 see note)</div>` : ''}
+          ${w.length ? `<div class="k">Warnings</div><div class="v">${w.length}</div>` : ''}
+        </div>
+        <div style="font-size:11px; color:var(--text-muted); margin-top:8px; line-height:1.5">
+          Playwright records at the Chromium network layer, so iframes, XHR/fetch calls and
+          cross-host backend APIs are all captured for each visited page.
+          Each kept request also gets a <code>t&lt;N&gt;.inf</code> snapshot bundle (request
+          + response headers + response body) so VuGen can show server responses and our
+          correlator can find dynamic values.
+        </div>
+        ${w.length ? `<div style="font-size:11px; color:var(--warn-fg); margin-top:8px">${
+          w.map(escapeHtml).join('<br>')
+        }</div>` : ''}
+      `;
+      out.className = '';
+    } else if (status === 'failed' || (conv && conv.error)) {
+      out.innerHTML = `<div style="color:var(--err-fg); font-size:12px">
+        ${escapeHtml(conv.error || 'Recording failed.')}
+      </div>`;
+      out.className = '';
+    } else {
+      out.innerHTML = 'No output yet — record first.';
+      out.className = 'empty-msg';
+    }
+
+    // Trace
+    const trace = state.trace || [];
+    const pane = document.getElementById('tracePane');
+    if (!trace.length) {
+      pane.innerHTML = '<div class="empty-msg" style="color:#94a3b8">No events yet.</div>';
+    } else {
+      pane.innerHTML = trace.slice(-50).map(e => {
+        const ts = (e.ts || '').replace('T', ' ').slice(11, 19);
+        return `<div class="trace-line">
+          <span class="ts">${escapeHtml(ts)}</span>
+          <span class="ev">${escapeHtml(e.event || '')}</span>
+          ${escapeHtml(e.message || '')}
+        </div>`;
+      }).join('');
+      pane.scrollTop = pane.scrollHeight;
+    }
+
+    // Auto-load the Action.c preview when conversion finishes.
+    if (hasOutput && !window.__previewLoadedFor || window.__previewLoadedFor !== state.run_id) {
+      window.__previewLoadedFor = state.run_id;
+      loadPreview();
+    }
+  }
+
+  async function loadPreview() {
+    try {
+      const r = await fetch('/rec/preview_action', { cache: 'no-store' });
+      if (!r.ok) return;
+      const body = await r.text();
+      const wrap = document.getElementById('previewWrap');
+      wrap.innerHTML = `<div class="preview-pane">${escapeHtml(body)}</div>`;
+    } catch (e) { /* ignore */ }
+  }
+
+  // ── Button handlers ────────────────────────────────────────────────
+  document.getElementById('recordBtn').addEventListener('click', async () => {
+    const base = document.getElementById('f-base').value.trim();
+    const text = document.getElementById('stepsArea').value;
+    let stepsPayload;
+    if (currentMode === 'urls' || currentMode === 'keywords') {
+      // Server sniffs: URL-list vs Keyword DSL is decided by the parser.
+      stepsPayload = text;
+    } else {
+      try {
+        stepsPayload = JSON.parse(text);
+      } catch (e) {
+        alert('Step JSON is not valid: ' + e); return;
+      }
+    }
+    const vp = document.getElementById('f-viewport').value.split('x');
+    const body = {
+      base_url:       base,
+      steps:          stepsPayload,
+      headless:       document.getElementById('f-headless').checked,
+      ignore_static:  document.getElementById('f-static').checked,
+      auto_dismiss_consent: document.getElementById('f-consent').checked,
+      record_trace:   document.getElementById('f-trace').checked,
+      record_video:   document.getElementById('f-video').checked,
+      wrap_transactions: document.getElementById('f-tx').checked,
+      viewport_w:     parseInt(vp[0], 10) || 1280,
+      viewport_h:     parseInt(vp[1], 10) || 800,
+      wait_after_ms:  parseInt(document.getElementById('f-wait').value, 10) || 0,
+      // Auto-wait between steps. 0 = off; the runner skips the
+      // pause entirely so users with existing wait_ms verbs in
+      // their DSL keep their previous timing. See the matching
+      // input definition above for the full UX rationale.
+      inter_step_wait_ms: parseInt(document.getElementById('f-inter-wait').value, 10) || 0,
+      script_name:    document.getElementById('f-name').value.trim() || 'recorded_script',
+    };
+    try {
+      const r = await fetch('/rec/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const doc = await r.json();
+      if (!doc.ok) { alert(doc.error || 'Failed to start.'); return; }
+      window.__previewLoadedFor = null;
+      await refresh();
+    } catch (e) { alert('Failed: ' + e); }
+  });
+
+  document.getElementById('cancelBtn').addEventListener('click', async () => {
+    if (!confirm('Cancel the recording? The browser will close immediately.')) return;
+    await fetch('/rec/cancel', { method: 'POST' });
+    await refresh();
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', async () => {
+    if (!confirm('Reset recorder state and delete the workspace?')) return;
+    await fetch('/rec/reset', { method: 'POST' });
+    window.__previewLoadedFor = null;
+    document.getElementById('previewWrap').innerHTML =
+      '<div class="empty-msg">No script yet. Record first.</div>';
+    await refresh();
+  });
+
+  document.getElementById('dlBundle').addEventListener('click', () => {
+    window.location.href = '/rec/download';
+  });
+  document.getElementById('dlSnapshots').addEventListener('click', () => {
+    window.location.href = '/rec/download_snapshots';
+  });
+  document.getElementById('dlTrace').addEventListener('click', () => {
+    window.location.href = '/rec/download_trace';
+  });
+  document.getElementById('dlVideo').addEventListener('click', () => {
+    window.location.href = '/rec/download_video';
+  });
+  document.getElementById('dlHar').addEventListener('click', () => {
+    window.location.href = '/rec/download_har';
+  });
+
+  // ── Failure-recovery modal ──────────────────────────────────────
+  // Public surface: ``showFailureModal(state)`` reads the last
+  // recorder state and presents the user with two paths forward:
+  // either send the partial bundle (if one survived) to the LR Agent
+  // for enhancement, or wipe everything and re-record from scratch.
+  // We intentionally don't auto-redirect anywhere — making the user
+  // pick is the whole point of the popup.
+  function showFailureModal(state) {
+    const modal = document.getElementById('failModal');
+    const body  = document.getElementById('failModalBody');
+    const stats = document.getElementById('failModalStats');
+    const enh   = document.getElementById('failModalEnhance');
+    const retry = document.getElementById('failModalRetryConvert');
+    const diag  = document.getElementById('failModalDiagnostic');
+    const conv = state.convert || {};
+    const stt  = state.stats   || {};
+    const traceMsg = (state.trace || [])
+      .slice(-6)
+      .map(e => (e.event || '') + ' — ' + (e.message || ''))
+      .join('\n') || 'See the trace panel for details.';
+    const failedStep = (stt.current_step != null) ? ('Step ' + stt.current_step) : 'unknown step';
+    const failedLabel = stt.current_step_label || '';
+
+    // Body: top-line "what went wrong" + last few trace events
+    body.textContent =
+      'The recording stopped at ' + failedStep +
+      (failedLabel ? ' (' + failedLabel + ')' : '') + '.\n\n' +
+      'Last events:\n' + traceMsg;
+
+    // ── Retry-conversion button + (optional) lock diagnostic ─────────
+    // Show the "Retry conversion now" button whenever the recorder
+    // produced a HAR on disk — even when the failure WASN'T a Windows
+    // file-lock. A 51 MB HAR with 667 captured requests is exactly
+    // the kind of run the user wants to salvage without re-recording,
+    // regardless of why the first conversion attempt died. The retry
+    // either succeeds (most common — transient antivirus / explorer
+    // grip has cleared by now) or re-fails with a fresher diagnostic.
+    //
+    // The lock-diagnostic checklist (yellow callout) only shows for
+    // the WinError-32 family because that's when we have concrete
+    // "things to try". For other failures we just enable the retry
+    // button without misleading the user with a wrong checklist.
+    const harAvailable = !!state.har_available;
+    const harBytes     = state.har_size || 0;
+    const harMB        = harBytes ? (harBytes / (1024 * 1024)).toFixed(1) : '0';
+    if (conv.retryable && conv.lock_diagnostic) {
+      const ld = conv.lock_diagnostic;
+      const candidates = (ld.candidates || []).map(c =>
+        '<li>' + escapeHtml(c) + '</li>'
+      ).join('');
+      diag.innerHTML =
+        '<strong>File-in-use error.</strong> ' +
+        escapeHtml(ld.hint || '') +
+        (ld.path ? '<div style="font-family:monospace; font-size:11px; opacity:0.8; margin-top:4px; word-break:break-all">' + escapeHtml(ld.path) + '</div>' : '') +
+        '<div style="margin-top:8px"><strong>Things to try:</strong></div>' +
+        '<ul style="margin:4px 0 0 18px; padding:0">' + candidates + '</ul>';
+      diag.style.display = '';
+    } else {
+      diag.style.display = 'none';
+    }
+    if (harAvailable) {
+      retry.style.display = '';
+      retry.disabled = false;
+      retry.textContent = 'Retry conversion now (' + harMB + ' MB HAR on disk)';
+    } else {
+      retry.style.display = 'none';
+    }
+
+    // Stats: how much survived
+    const captured = stt.captured_requests || 0;
+    const partialOk = !!(conv.ok && conv.partial);
+    const bundleLines = conv.action_c_lines || 0;
+    const reqCount = conv.request_count || 0;
+    if (partialOk && reqCount > 0) {
+      stats.innerHTML =
+        '<strong>Partial bundle assembled:</strong> ' +
+        reqCount.toLocaleString() + ' request(s), ' +
+        bundleLines.toLocaleString() + ' Action.c lines. ' +
+        captured.toLocaleString() + ' total request(s) captured before the failure.';
+      enh.disabled = false;
+    } else if (harAvailable) {
+      // The recording itself succeeded — the HAR is on disk — but
+      // packaging into Action.c + bundle failed. The user should
+      // retry the conversion BEFORE losing the recording to a
+      // re-record.
+      const lockHint = conv.retryable
+        ? 'Close the locking process and click <em>Retry conversion now</em>.'
+        : 'Click <em>Retry conversion now</em> — the HAR is still on disk so we can salvage this run.';
+      stats.innerHTML =
+        '<strong>Recording captured ' + captured.toLocaleString() +
+        ' request(s)</strong> (' + harMB + ' MB HAR on disk). ' +
+        'Conversion to Action.c failed: ' +
+        escapeHtml(conv.error || 'unknown error') +
+        '<br>' + lockHint;
+      enh.disabled = true;
+    } else {
+      stats.innerHTML =
+        'No usable bundle survived this run' +
+        (captured > 0 ? ' (' + captured + ' raw request(s) were captured but the post-recording conversion failed too).' : '.') +
+        ' Only the re-record path is available.';
+      enh.disabled = true;
+    }
+    modal.style.display = 'flex';
+  }
+
+  document.getElementById('failModalDismiss').addEventListener('click', () => {
+    // Lets the user inspect the trace / live view without re-recording
+    // immediately. The modal stays dismissed until the NEXT failure
+    // because we update __prevRecStatus on every poll.
+    document.getElementById('failModal').style.display = 'none';
+  });
+
+  // ── Retry conversion (file-lock recovery) ─────────────────────────
+  // Calls /rec/retry_convert which runs the same HAR → Action.c →
+  // bundle pipeline against the existing HAR on disk. Re-attempting
+  // costs ~1s and skips the whole re-record loop when the failure was
+  // a transient lock the user has now cleared (closed VuGen, paused
+  // antivirus, etc). On success the modal closes and the live state
+  // poller picks up status=finished automatically. On a SECOND lock
+  // failure the modal re-renders with the new (possibly different)
+  // diagnostic so the user knows which process is still holding the
+  // file.
+  document.getElementById('failModalRetryConvert').addEventListener('click', async () => {
+    const btn = document.getElementById('failModalRetryConvert');
+    btn.disabled = true;
+    btn.textContent = '... retrying';
+    try {
+      const r   = await fetch('/rec/retry_convert', { method: 'POST' });
+      const doc = await r.json();
+      if (doc.ok) {
+        // Hide the modal — the next /rec/state poll will refresh the
+        // UI with the finished bundle counts.
+        document.getElementById('failModal').style.display = 'none';
+      } else {
+        // Still failing. Refresh state so we can re-render the modal
+        // with the LATEST diagnostic (the locking process may have
+        // changed between attempts).
+        const st = doc.state || (await fetch('/rec/state').then(x => x.json()).catch(() => null));
+        btn.disabled = false;
+        btn.textContent = 'Retry conversion now';
+        if (st) {
+          showFailureModal(st);
+        } else {
+          alert(doc.error || 'Retry failed.');
+        }
+      }
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = 'Retry conversion now';
+      alert('Retry failed: ' + e);
+    }
+  });
+  document.getElementById('failModalRerecord').addEventListener('click', async () => {
+    const btn = document.getElementById('failModalRerecord');
+    btn.disabled = true;
+    btn.textContent = '... cleaning up';
+    // Robust reset for the case where the recorder thread is STILL
+    // running its partial-conversion attempt on a huge HAR (51 MB
+    // HARs take 20-30 s to wind down). We:
+    //   1. Cancel cooperatively so the thread sets its done flag.
+    //   2. Tell the server to reset — the new reset handler waits
+    //      briefly for the thread to exit AND clears the global
+    //      thread handle even if it's still alive, so the next
+    //      Start succeeds.
+    //   3. Reload only AFTER the reset replies so we don't race
+    //      the post-reset state.
+    try { await fetch('/rec/cancel', { method: 'POST' }); }
+    catch (_) {}
+    btn.textContent = '... resetting workspace';
+    try {
+      const r = await fetch('/rec/reset', { method: 'POST' });
+      const doc = await r.json().catch(() => ({}));
+      if (!doc.ok) {
+        // Surface real reset errors so the user knows whether to
+        // hard-restart the server. We still reload — a half-reset
+        // is usually fine because the new start will overwrite
+        // whatever was left in state.json.
+        console.warn('Reset replied with error:', doc.error || doc);
+      }
+    } catch (e) {
+      console.warn('Reset request failed:', e);
+    }
+    window.location.reload();
+  });
+  document.getElementById('failModalEnhance').addEventListener('click', async () => {
+    const btn = document.getElementById('failModalEnhance');
+    btn.disabled = true;
+    btn.textContent = '... sending partial recording';
+    try {
+      const r = await fetch('/rec/send_to_agent', { method: 'POST' });
+      const doc = await r.json();
+      if (doc.ok) {
+        // Send to Step 2 of the pipeline (Enhance) as if this were
+        // a normal hand-off — the agent treats the partial bundle
+        // exactly like a full one.
+        window.location.href = '/tools/lr-pipeline#step2';
+      } else {
+        btn.disabled = false;
+        btn.textContent = 'Use partial recording for enhancement';
+        const d = doc.details || {};
+        const parts = [];
+        if (d.state_count != null)  parts.push('state.request_count = ' + d.state_count);
+        if (d.bundle_count != null) parts.push('bundle has ' + d.bundle_count + ' web_url calls');
+        if (d.bundle_lines != null) parts.push(d.bundle_lines + ' Action.c lines');
+        if (d.zip_bytes    != null) parts.push('zip is ' + d.zip_bytes.toLocaleString() + ' bytes');
+        const extra = parts.length ? ('\n\nDiagnostics:\n  - ' + parts.join('\n  - ')) : '';
+        alert((doc.error || 'Send failed.') + extra);
+      }
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = 'Use partial recording for enhancement';
+      alert('Send failed: ' + e);
+    }
+  });
+
+  document.getElementById('sendBtn').addEventListener('click', async () => {
+    const btn = document.getElementById('sendBtn');
+    const original = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '... sending';
+    try {
+      const r = await fetch('/rec/send_to_agent', { method: 'POST' });
+      const doc = await r.json();
+      if (doc.ok) {
+        // Land directly on Step 2 (Enhance) of the unified pipeline,
+        // which is the natural next step after Record. The hash tells
+        // the pipeline page to scroll/highlight that card on arrival.
+        btn.textContent = 'Sent - opening Step 2 (Enhance)';
+        setTimeout(() => {
+          window.location.href = '/tools/lr-pipeline#step2';
+        }, 400);
+      } else {
+        btn.disabled = false;
+        btn.textContent = original;
+        // The /rec/send_to_agent integrity guard returns a structured
+        // ``details`` payload when it rejects a stale/corrupted bundle.
+        // Surface the actual numbers so the user can see at a glance
+        // WHY the hand-off was refused (e.g. "state says 215, bundle
+        // has 2" -> bundle was clobbered, re-record).
+        let extra = '';
+        const d = doc.details || {};
+        const parts = [];
+        if (d.state_count != null)  parts.push(`state.request_count = ${d.state_count}`);
+        if (d.bundle_count != null) parts.push(`bundle has ${d.bundle_count} web_url/web_custom_request calls`);
+        if (d.bundle_lines != null) parts.push(`${d.bundle_lines} Action.c lines`);
+        if (d.zip_bytes    != null) parts.push(`zip is ${d.zip_bytes.toLocaleString()} bytes`);
+        if (parts.length) extra = '\n\nDiagnostics:\n  - ' + parts.join('\n  - ');
+
+        // Special-case the "agent is busy" deadlock. The agent
+        // refuses the upload while ``runner.is_running()`` is True
+        // — but in practice that flag can be wrongly stuck (hung
+        // Ollama call, crashed runner thread that didn't reset its
+        // bookkeeping, etc.). Offer a one-click force-kill instead
+        // of a flat alert so the user can recover without leaving
+        // the page. The match is intentionally narrow: only the
+        // exact phrase the agent emits triggers the upgraded flow,
+        // every other error path keeps the plain alert.
+        const errMsg = (doc.error || 'Send failed.');
+        const isBusy = /cancel the running agent first/i.test(errMsg);
+        if (isBusy) {
+          const wantsForce = confirm(
+            errMsg + extra + '\n\n' +
+            "If the agent looks stuck (the Pipeline page is frozen, " +
+            "or you can't click Cancel), you can force-kill all " +
+            'running mdrv/Wlrun processes and clear the agent flag.\n\n' +
+            'Click OK to FORCE KILL EVERYTHING and try the send again.\n' +
+            'Click Cancel to leave the agent alone.');
+          if (wantsForce) {
+            try {
+              const kr = await fetch('/agent/force_kill', { method: 'POST' });
+              const kdoc = await kr.json();
+              alert((kdoc && kdoc.summary) ||
+                    'Force-kill complete. Try sending the recording again.');
+            } catch (kerr) {
+              alert('Force-kill failed: ' + kerr +
+                    '\n\nOpen the Pipeline page and click ' +
+                    '"⚠ Force kill all" instead.');
+            }
+          }
+        } else {
+          alert(errMsg + extra);
+        }
+      }
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = original;
+      alert('Send failed: ' + e);
+    }
+  });
+
+  // ── Script library (persistent across restarts) ──────────────────
+  // Save / list / load / delete operations against /rec/library/*.
+  // We refresh the list on every successful save / load / delete so
+  // the panel stays consistent without polling /rec/library/list on
+  // a timer — that would be wasteful since the library only changes
+  // on user action.
+  function _libFmtBytes(n) {
+    if (!n) return '0 B';
+    if (n < 1024)        return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+    return (n / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+  function _libFmtTime(iso) {
+    if (!iso) return '';
+    try { return new Date(iso).toLocaleString(); }
+    catch (_) { return iso; }
+  }
+  function _libEscape(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  async function refreshLibrary() {
+    const listEl  = document.getElementById('libList');
+    const emptyEl = document.getElementById('libListEmpty');
+    if (!listEl) return;
+    try {
+      const r = await fetch('/rec/library/list', { cache: 'no-store' });
+      const d = await r.json();
+      const entries = (d && d.entries) || [];
+      if (!entries.length) {
+        listEl.innerHTML = '';
+        if (emptyEl) emptyEl.style.display = '';
+        return;
+      }
+      if (emptyEl) emptyEl.style.display = 'none';
+      // Render compact rows: name + meta + 3 buttons.
+      listEl.innerHTML = entries.map((e, i) => {
+        const desc = e.description
+          ? `<div style="font-size:11px; color:var(--text-muted);
+                         margin-top:2px; line-height:1.4">${_libEscape(e.description)}</div>`
+          : '';
+        const txn = (e.transactions || e.request_count)
+          ? `<span style="margin-left:6px">·
+             ${_libEscape(e.request_count || 0)} req
+             / ${_libEscape(e.transactions || 0)} txn</span>`
+          : '';
+        return `
+          <div data-lib-name="${_libEscape(e.name)}"
+               style="border:1px solid var(--border, #e5e7eb);
+                      border-radius:6px; padding:8px 10px; margin-bottom:6px;
+                      background:var(--bg, #fff)">
+            <div style="display:flex; align-items:baseline; gap:6px;
+                        flex-wrap:wrap">
+              <strong style="font-size:13px">${_libEscape(e.name)}</strong>
+              <span style="font-size:11px; color:var(--text-muted)">
+                ${_libFmtTime(e.saved_at)}
+                · ${_libFmtBytes(e.size_bytes)}${txn}
+              </span>
+            </div>
+            ${desc}
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px">
+              <button class="btn secondary" data-lib-act="load"
+                      data-name="${_libEscape(e.name)}"
+                      style="font-size:11.5px; padding:4px 8px">
+                Load
+              </button>
+              <a class="btn secondary"
+                 href="/rec/library/download?name=${encodeURIComponent(e.name)}"
+                 style="font-size:11.5px; padding:4px 8px;
+                        text-decoration:none">
+                ↓ .zip
+              </a>
+              <button class="btn secondary" data-lib-act="delete"
+                      data-name="${_libEscape(e.name)}"
+                      style="font-size:11.5px; padding:4px 8px;
+                             color:var(--err, #b91c1c)">
+                Delete
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+    } catch (e) {
+      listEl.innerHTML =
+        `<div class="empty-msg">Library list failed: ${_libEscape(String(e))}</div>`;
+    }
+  }
+
+  document.getElementById('libSaveBtn').addEventListener('click', async () => {
+    const btn  = document.getElementById('libSaveBtn');
+    const nameEl = document.getElementById('libSaveName');
+    const descEl = document.getElementById('libSaveDesc');
+    const statusEl = document.getElementById('libSaveStatus');
+    const name = (nameEl.value || '').trim();
+    const desc = (descEl.value || '').trim();
+    if (!name) {
+      statusEl.textContent = 'Pick a name first.';
+      statusEl.style.color = 'var(--err, #b91c1c)';
+      statusEl.dataset.set = '1';
+      nameEl.focus();
+      return;
+    }
+    const orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Saving…';
+    statusEl.textContent = '';
+    try {
+      const r = await fetch('/rec/library/save', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ name, description: desc }),
+      });
+      const d = await r.json();
+      if (d.ok) {
+        statusEl.textContent =
+          `Saved as "${d.name}" (${_libFmtBytes((d.meta && d.meta.size_bytes) || 0)}).`;
+        statusEl.style.color = 'var(--ok, #047857)';
+        statusEl.dataset.set = '1';
+        nameEl.value = '';
+        descEl.value = '';
+        await refreshLibrary();
+      } else {
+        statusEl.textContent = d.error || 'Save failed.';
+        statusEl.style.color = 'var(--err, #b91c1c)';
+        statusEl.dataset.set = '1';
+      }
+    } catch (e) {
+      statusEl.textContent = 'Save failed (network): ' + e;
+      statusEl.style.color = 'var(--err, #b91c1c)';
+      statusEl.dataset.set = '1';
+    } finally {
+      btn.disabled    = false;
+      btn.textContent = orig;
+    }
+  });
+
+  // Single delegated click handler for the per-entry Load / Delete
+  // buttons so we don't have to re-wire after every refreshLibrary().
+  document.getElementById('libList').addEventListener('click', async (ev) => {
+    const tgt = ev.target.closest('[data-lib-act]');
+    if (!tgt) return;
+    const act  = tgt.getAttribute('data-lib-act');
+    const name = tgt.getAttribute('data-name') || '';
+    if (!name) return;
+    if (act === 'load') {
+      if (!confirm(
+        `Load "${name}" into the live workspace?\n\n` +
+        `This replaces the current Action.c, snapshots and HAR with the ` +
+        `saved versions. (The library entry itself is NOT touched.)`)) return;
+      tgt.disabled = true;
+      const orig = tgt.textContent; tgt.textContent = 'Loading…';
+      try {
+        const r = await fetch('/rec/library/load', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({ name }),
+        });
+        const d = await r.json();
+        if (d.ok) {
+          await refresh();        // refresh main state pane
+          await refreshLibrary(); // refresh list to show updated meta
+          // Visible toast so the user knows the workspace flipped.
+          const banner = document.getElementById('liveLabel');
+          if (banner) banner.textContent =
+            `Loaded "${d.name}" from library.`;
+        } else {
+          alert('Load failed: ' + (d.error || 'unknown error'));
+        }
+      } catch (e) {
+        alert('Load failed (network): ' + e);
+      } finally {
+        tgt.disabled = false;
+        tgt.textContent = orig;
+      }
+      return;
+    }
+    if (act === 'delete') {
+      if (!confirm(`Delete the saved recording "${name}"?\n\n` +
+                   `This cannot be undone.`)) return;
+      tgt.disabled = true;
+      const orig = tgt.textContent; tgt.textContent = 'Deleting…';
+      try {
+        const r = await fetch('/rec/library/delete', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({ name }),
+        });
+        const d = await r.json();
+        if (d.ok) {
+          await refreshLibrary();
+        } else {
+          alert('Delete failed: ' + (d.error || 'unknown error'));
+          tgt.disabled = false;
+          tgt.textContent = orig;
+        }
+      } catch (e) {
+        alert('Delete failed (network): ' + e);
+        tgt.disabled = false;
+        tgt.textContent = orig;
+      }
+    }
+  });
+
+  // First fetch on page load. The list never refreshes on its own
+  // after that — every mutation (save/load/delete) calls it explicitly.
+  refreshLibrary();
+
+  // Poll loop. Recording can be long-running; 2s is enough.
+  setInterval(refresh, 2000);
+  setInterval(refreshHealth, 30000);
+  refresh();
+  refreshHealth();
+
+  // ── Live browser view (PNG stream) ──────────────────────────────
+  // Polls /rec/live_screenshot at a higher rate than /rec/state so
+  // the user sees the browser move in near real-time. We use a cache
+  // -buster query so the browser never serves a stale local copy
+  // even if a proxy or the disk cache misbehaves.
+  const liveImg    = document.getElementById('liveImg');
+  const liveEmpty  = document.getElementById('liveEmpty');
+  const liveDot    = document.getElementById('liveDot');
+  const liveLabel  = document.getElementById('liveLabel');
+  const liveReason = document.getElementById('liveReason');
+  const liveStep   = document.getElementById('liveStep');
+  const liveAge    = document.getElementById('liveAge');
+  const liveAuto   = document.getElementById('liveAuto');
+
+  // We track the timestamp of the last successful frame so we can
+  // show its age (e.g. "0.8s") — handy for spotting a stuck click
+  // before the 15s Playwright timeout even fires.
+  let lastFrameAt = 0;
+
+  function setLiveStatus(state, color, label) {
+    if (liveDot)   liveDot.style.background = color;
+    if (liveLabel) liveLabel.textContent = label;
+  }
+
+  async function refreshLive() {
+    if (!liveAuto || !liveAuto.checked) return;
+    try {
+      // Cache-buster: any change in the URL forces a fresh fetch
+      // even when the disk cache holds an old copy.
+      const url = '/rec/live_screenshot?t=' + Date.now();
+      const r = await fetch(url, { cache: 'no-store' });
+      if (r.status === 404) {
+        // No frame yet — show placeholder. Don't churn the DOM if
+        // we're already in this state.
+        if (liveImg.style.display !== 'none') {
+          liveImg.style.display = 'none';
+          liveEmpty.style.display = '';
+        }
+        return;
+      }
+      if (!r.ok) return;
+      const blob = await r.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      // Revoke the PREVIOUS object URL on the next tick so the
+      // browser can free memory. (Setting .src triggers an async
+      // decode; revoking too early breaks the image.)
+      const prevSrc = liveImg.src;
+      liveImg.onload = () => {
+        if (prevSrc && prevSrc.startsWith('blob:')) {
+          try { URL.revokeObjectURL(prevSrc); } catch (_) {}
+        }
+      };
+      liveImg.src = objectUrl;
+      liveImg.style.display = '';
+      liveEmpty.style.display = 'none';
+      lastFrameAt = Date.now();
+    } catch (_) {
+      // Network blip; next tick will retry.
+    }
+  }
+
+  // Sync the live-view header chip + reason + step + age from the
+  // most recent /rec/state response. ``refresh()`` already runs
+  // every 2s and has the state on hand, so we mirror its data here
+  // by reading it back from the same fetch — but simplest is to do
+  // a tiny dedicated read at the same cadence as the screenshot.
+  async function refreshLiveMeta() {
+    try {
+      const r = await fetch('/rec/state', { cache: 'no-store' });
+      const j = await r.json();
+      const st = (j && j.state) || {};
+      const status = st.status || 'idle';
+      const live   = st.live  || {};
+      const ageS = lastFrameAt > 0
+        ? ((Date.now() - lastFrameAt) / 1000).toFixed(1) + 's'
+        : '—';
+      if (status === 'recording' || status === 'converting') {
+        setLiveStatus('on', '#22c55e', status);
+      } else if (status === 'failed') {
+        setLiveStatus('failed', '#ef4444', 'failed');
+      } else if (status === 'finished') {
+        setLiveStatus('done', '#3b82f6', 'finished');
+      } else if (status === 'cancelled') {
+        setLiveStatus('cancelled', '#f59e0b', 'cancelled');
+      } else {
+        setLiveStatus('idle', '#94a3b8', 'idle');
+      }
+      liveReason.textContent = live.last_frame_reason || '—';
+      liveStep.textContent   = (live.last_frame_step != null
+        ? 'Step ' + live.last_frame_step : '—');
+      liveAge.textContent    = ageS;
+    } catch (_) {
+      // Network blip — leave the previous values in place.
+    }
+  }
+
+  // Faster cadence than /rec/state because the entire point of this
+  // panel is "see the browser move". 800ms keeps CPU light (≈1 fps
+  // image decode) while still feeling live.
+  setInterval(refreshLive,     800);
+  setInterval(refreshLiveMeta, 800);
+  refreshLive();
+  refreshLiveMeta();
+</script>
+<script src="/static/lr_stepper.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,196 @@
+/* ─────────────────────────────────────────────────────────────────────
+ * Persistent step-stepper component.
+ *
+ * Lives in the topbar of every LoadRunner-related page (Pipeline,
+ * Recorder, Correlator, Runner, Agent). The user's mental model is
+ * "one workflow, five steps" — the stepper makes that explicit on
+ * every page so they always know where they are without scanning a
+ * sibling-tab list. Status icons (✓ / ● / ○ / ✗) are populated by
+ * lr_stepper.js polling /agent/state + /rec/state.
+ *
+ * Design notes:
+ *   • Themable via the same CSS custom properties each LR page
+ *     already declares (--bg, --fg, --border, --accent, etc). When a
+ *     page has the property, we use it; otherwise we fall back to a
+ *     hard-coded value via ``var(--x, #fallback)``.
+ *   • Wraps responsively: at <720px the connector lines collapse and
+ *     each step becomes a small chip in a flex-wrap row.
+ *   • The active step is the only one that shows the full step name;
+ *     non-active steps show just the number + status icon to keep
+ *     horizontal space tight.
+ * ───────────────────────────────────────────────────────────────── */
+
+.lr-stepper-mount {
+  flex: 1 1 auto;
+  min-width: 0;          /* lets children shrink instead of overflow */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lr-stepper {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--surface-elev, var(--card, rgba(0,0,0,0.04)));
+  border: 1px solid var(--border-soft, var(--border, rgba(0,0,0,0.10)));
+  font-size: 13px;
+  line-height: 1;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.lr-stepper a.lr-step,
+.lr-stepper button.lr-step {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  text-decoration: none;
+  color: var(--fg-muted, var(--muted, #6b7280));
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  transition: background 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+
+.lr-stepper a.lr-step:hover,
+.lr-stepper button.lr-step:hover {
+  background: var(--surface-2, rgba(0,0,0,0.05));
+  color: var(--fg, #111827);
+}
+
+.lr-stepper .lr-step[aria-current="step"] {
+  background: var(--accent-soft, rgba(59,130,246,0.12));
+  color: var(--accent, #2563eb);
+  font-weight: 600;
+}
+
+.lr-stepper .lr-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--surface-2, rgba(0,0,0,0.06));
+  color: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.lr-stepper .lr-step[aria-current="step"] .lr-step-num {
+  background: var(--accent, #2563eb);
+  color: var(--accent-fg, #ffffff);
+}
+
+.lr-stepper .lr-step.is-ok .lr-step-num    { background: #16a34a; color: #ffffff; }
+.lr-stepper .lr-step.is-error .lr-step-num { background: #dc2626; color: #ffffff; }
+.lr-stepper .lr-step.is-running .lr-step-num {
+  background: #f59e0b;
+  color: #ffffff;
+  animation: lrStepperPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes lrStepperPulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(245,158,11,0.55); }
+  50%     { box-shadow: 0 0 0 5px rgba(245,158,11,0.00); }
+}
+
+.lr-stepper .lr-step-name {
+  font-weight: 500;
+}
+
+/* Hide non-current step names on tighter widths so the bar stays
+   single-line. The active step always keeps its name. */
+@media (max-width: 980px) {
+  .lr-stepper .lr-step:not([aria-current="step"]) .lr-step-name {
+    display: none;
+  }
+}
+
+.lr-stepper .lr-step-bar {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 1px;
+  background: var(--border, rgba(0,0,0,0.18));
+  opacity: 0.6;
+}
+
+@media (max-width: 720px) {
+  .lr-stepper .lr-step-bar { width: 8px; }
+  .lr-stepper { font-size: 12px; padding: 3px 4px; }
+  .lr-stepper a.lr-step,
+  .lr-stepper button.lr-step { padding: 4px 6px; }
+}
+
+/* The "Overview" pill at the start. Anchors back to /tools/lr-pipeline
+   on every sub-tool page. On Pipeline itself it is shown as the
+   active item and acts as a no-op anchor (#top). */
+.lr-stepper .lr-step-overview .lr-step-num {
+  font-size: 14px;
+  background: var(--surface-2, rgba(0,0,0,0.08));
+  color: inherit;
+}
+
+.lr-stepper .lr-step-overview[aria-current="step"] .lr-step-num {
+  background: var(--accent, #2563eb);
+  color: var(--accent-fg, #ffffff);
+}
+
+/* ─── Auto-return banner (Recorder + Correlator) ────────────────────
+ * Shown only when ?from=pipeline and a "completion" signal fires
+ * (recorder: convert.ok=true; correlator: candidates exported). The
+ * countdown is run by lr_stepper.js. The "Stay here" button cancels
+ * and removes the banner so the user can keep working standalone. */
+.lr-autoreturn {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 9999;
+  background: var(--card, #ffffff);
+  border: 1px solid var(--border, rgba(0,0,0,0.15));
+  border-left: 4px solid #16a34a;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 14px;
+  color: var(--fg, #111827);
+  max-width: 420px;
+  animation: lrAutoreturnSlideIn 0.25s ease;
+}
+
+@keyframes lrAutoreturnSlideIn {
+  from { transform: translateY(12px); opacity: 0; }
+  to   { transform: translateY(0);     opacity: 1; }
+}
+
+.lr-autoreturn-msg { flex: 1; line-height: 1.4; }
+.lr-autoreturn-msg strong { display: block; margin-bottom: 2px; }
+.lr-autoreturn-msg .countdown { font-variant-numeric: tabular-nums; }
+
+.lr-autoreturn-actions { display: flex; gap: 6px; }
+.lr-autoreturn-actions button {
+  appearance: none;
+  background: transparent;
+  border: 1px solid var(--border, rgba(0,0,0,0.20));
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--fg, #111827);
+}
+.lr-autoreturn-actions .primary {
+  background: #16a34a; color: #ffffff; border-color: #16a34a;
+}
+.lr-autoreturn-actions button:hover { filter: brightness(1.05); }

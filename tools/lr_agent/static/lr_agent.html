@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <title>LR Pipeline · Engine view (debug)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('h2l-theme');
+        if (t !== 'dark' && t !== 'light') t = 'light';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (_) { document.documentElement.setAttribute('data-theme', 'light'); }
+    })();
+  </script>
+
+  <style>
+    :root, html[data-theme="light"] {
+      --bg-page:#f2f5fa; --surface-elev:#ffffff; --surface-inset:#f8fafc;
+      --text-1:#0f172a; --text-2:#334155; --text-3:#475569; --text-muted:#64748b;
+      --border-soft:#dce5f1; --border-faint:#eef2f7;
+      --accent:#7c3aed; --accent-2:#4338ca;
+      --ok-bg:#dcfce7;  --ok-fg:#166534;
+      --warn-bg:#fef3c7; --warn-fg:#92400e;
+      --err-bg:#fee2e2;  --err-fg:#991b1b;
+      --info-bg:#dbeafe; --info-fg:#1e40af;
+      --code-bg:#0f172a; --code-fg:#e2e8f0;
+    }
+    html[data-theme="dark"] {
+      --bg-page:#0d1729; --surface-elev:#182840; --surface-inset:#0f1e38;
+      --text-1:#e8f0fa; --text-2:#cbd5e1; --text-3:#94a3b8; --text-muted:#64748b;
+      --border-soft:#253652; --border-faint:#1f2c46;
+      --accent:#a78bfa; --accent-2:#7c3aed;
+      --ok-bg:rgba(74,222,128,.18); --ok-fg:#86efac;
+      --warn-bg:rgba(252,211,77,.16); --warn-fg:#fcd34d;
+      --err-bg:rgba(248,113,113,.18); --err-fg:#fca5a5;
+      --info-bg:rgba(96,165,250,.22); --info-fg:#93c5fd;
+      --code-bg:#0a1424; --code-fg:#e2e8f0;
+    }
+    html[data-theme="light"] { color-scheme: light; }
+    html[data-theme="dark"]  { color-scheme: dark;  }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 14px; line-height: 1.55;
+      background: var(--bg-page); color: var(--text-1);
+      min-height: 100vh; padding: 24px;
+    }
+    .wrap { max-width: 1280px; margin: 0 auto; }
+
+    .topbar {
+      display: flex; align-items: center; gap: 14px; margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+    .brand-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, #7c3aed, #4338ca);
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: 700;
+      box-shadow: 0 6px 18px rgba(124,58,237,.32);
+    }
+    .topbar h1 { font-size: 18px; line-height: 1.2; }
+    .topbar h1 .sub {
+      display: block; font-size: 12px; color: var(--text-muted);
+      font-weight: 500; margin-top: 2px;
+    }
+    .topbar .spacer { flex: 1; }
+    .top-link {
+      color: var(--text-2); text-decoration: none;
+      font-weight: 600; font-size: 13px;
+      padding: 7px 13px; border-radius: 8px;
+      background: var(--surface-elev); border: 1px solid var(--border-soft);
+      cursor: pointer;
+    }
+    .top-link:hover { color: var(--accent); border-color: var(--accent); }
+
+    /* ── Unified LoadRunner tool nav ──────────────────────────────────
+       Identical block across all 5 LR pages. See the long comment in
+       tools/lr_runner/static/lr_runner.html for the full rationale. */
+    .lr-tools-nav {
+      display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+    }
+    .lr-tools-nav a.lr-nav-link {
+      color: var(--text-2); text-decoration: none;
+      font-weight: 600; font-size: 12.5px;
+      padding: 7px 11px; border-radius: 8px;
+      background: var(--surface-elev); border: 1px solid var(--border-soft);
+      cursor: pointer; transition: all .15s; white-space: nowrap;
+    }
+    .lr-tools-nav a.lr-nav-link:hover {
+      color: var(--accent); border-color: var(--accent);
+    }
+    .lr-tools-nav a.lr-nav-link[aria-current="page"] {
+      background: var(--accent); color: #fff;
+      border-color: var(--accent);
+      cursor: default; pointer-events: none;
+    }
+    .lr-tools-nav a.lr-nav-link.lr-nav-hub {
+      background: var(--surface-inset);
+    }
+    .lr-tools-nav .lr-nav-sep {
+      display: inline-block; width: 1px; height: 20px;
+      background: var(--border-soft); margin: 0 4px;
+    }
+    .badge-tool {
+      background: linear-gradient(135deg, #a78bfa, #7c3aed); color: #fff;
+      font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+      letter-spacing: .4px; text-transform: uppercase;
+    }
+
+    /* Two-column grid */
+    .shell {
+      display: grid;
+      grid-template-columns: 320px minmax(0, 1fr);
+      gap: 22px;
+    }
+    @media (max-width: 1000px) { .shell { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface-elev); border: 1px solid var(--border-soft);
+      border-radius: 14px; padding: 18px;
+    }
+    .panel h2 { font-size: 16px; margin-bottom: 4px; }
+    .panel .panel-sub { font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px; }
+
+    /* Health pills */
+    .health-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600;
+      border: 1px solid var(--border-faint); background: var(--surface-inset);
+      color: var(--text-3);
+    }
+    .pill .dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted);
+    }
+    .pill.ok { color: var(--ok-fg); border-color: var(--ok-fg); background: var(--ok-bg); }
+    .pill.ok .dot { background: var(--ok-fg); }
+    .pill.warn { color: var(--warn-fg); border-color: var(--warn-fg); background: var(--warn-bg); }
+    .pill.warn .dot { background: var(--warn-fg); }
+    .pill.err { color: var(--err-fg); border-color: var(--err-fg); background: var(--err-bg); }
+    .pill.err .dot { background: var(--err-fg); }
+
+    /* Source picker */
+    .source-block {
+      display: flex; flex-direction: column; gap: 6px;
+      margin: 10px 0;
+    }
+    .source-opt {
+      display: flex; align-items: flex-start; gap: 8px;
+      padding: 10px 12px; border-radius: 8px;
+      border: 1px solid var(--border-soft); background: var(--surface-inset);
+      cursor: pointer;
+    }
+    .source-opt:hover { border-color: var(--accent); }
+    .source-opt input[type="radio"] {
+      margin: 3px 0 0 0; cursor: pointer; accent-color: var(--accent);
+    }
+    .source-opt-title { font-weight: 600; font-size: 13px; color: var(--text-1); }
+    .source-opt-sub   { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    /* Upload box */
+    .upload-box {
+      margin: 10px 0 6px;
+      padding: 10px 12px; border-radius: 8px;
+      border: 1px dashed var(--border-soft); background: var(--surface-inset);
+    }
+    .upload-status {
+      margin-top: 8px; font-size: 12px; color: var(--text-2);
+      min-height: 18px;
+    }
+    .upload-status-empty { color: var(--text-muted); font-style: italic; }
+    .upload-status-ok    { color: var(--ok-fg); font-weight: 600; }
+    .upload-status-err   { color: var(--err-fg); font-weight: 600; }
+    .upload-status-busy  { color: var(--warn-fg); font-weight: 600; }
+
+    .folder-divider {
+      display: flex; align-items: center; gap: 8px;
+      margin: 10px 0 8px;
+      font-size: 10.5px; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: .4px;
+    }
+    .folder-divider::before, .folder-divider::after {
+      content: ''; flex: 1; height: 1px; background: var(--border-soft);
+    }
+    .folder-row {
+      display: flex; gap: 6px;
+    }
+    .folder-row input {
+      flex: 1; min-width: 0;
+      padding: 8px 10px; border-radius: 7px;
+      border: 1px solid var(--border-soft); background: var(--surface-elev);
+      color: var(--text-1); font-size: 12px; font-family: "Consolas", monospace;
+    }
+    .folder-row input:focus { outline: none; border-color: var(--accent); }
+    .folder-row .btn { padding: 8px 12px; font-size: 12px; white-space: nowrap; }
+
+    /* Form */
+    .form-grid {
+      display: grid; gap: 12px;
+      grid-template-columns: 1fr 1fr;
+      margin: 12px 0;
+    }
+    @media (max-width: 700px) { .form-grid { grid-template-columns: 1fr; } }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label {
+      font-size: 11px; font-weight: 600; color: var(--text-2);
+      text-transform: uppercase; letter-spacing: .3px;
+    }
+    .field input, .field select {
+      padding: 8px 10px; border-radius: 7px;
+      border: 1px solid var(--border-soft); background: var(--surface-inset);
+      color: var(--text-1); font-size: 13px; font-family: inherit;
+    }
+    .field input:focus, .field select:focus { outline: none; border-color: var(--accent); }
+    .field .hint { font-size: 10.5px; color: var(--text-muted); }
+
+    /* Buttons */
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .btn {
+      padding: 10px 16px; border-radius: 8px;
+      border: 1px solid var(--accent); background: var(--accent); color: #fff;
+      font-weight: 600; font-size: 13px; cursor: pointer; font-family: inherit;
+    }
+    .btn:hover:not(:disabled) { background: var(--accent-2); border-color: var(--accent-2); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn.big {
+      width: 100%; padding: 12px 16px; font-size: 14px;
+    }
+    .btn.secondary {
+      background: var(--surface-elev); color: var(--text-2);
+      border: 1px solid var(--border-soft);
+    }
+    .btn.secondary:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+    .btn.danger {
+      background: var(--err-bg); color: var(--err-fg);
+      border: 1px solid var(--err-fg);
+    }
+
+    /* Node progress list */
+    .nodes { display: flex; flex-direction: column; gap: 8px; }
+    .node {
+      display: grid;
+      grid-template-columns: 28px 1fr auto;
+      gap: 12px; align-items: start;
+      padding: 12px 14px; border-radius: 10px;
+      border: 1px solid var(--border-faint); background: var(--surface-inset);
+    }
+    .node .step-num {
+      width: 28px; height: 28px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700;
+      background: var(--surface-elev); color: var(--text-3);
+      border: 1px solid var(--border-soft);
+    }
+    .node.s-running { border-color: var(--warn-fg); background: var(--warn-bg); }
+    .node.s-running .step-num { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-fg); }
+    .node.s-ok { border-color: var(--ok-fg); background: var(--ok-bg); }
+    .node.s-ok .step-num { background: var(--ok-bg); color: var(--ok-fg); border-color: var(--ok-fg); }
+    .node.s-error { border-color: var(--err-fg); background: var(--err-bg); }
+    .node.s-error .step-num { background: var(--err-bg); color: var(--err-fg); border-color: var(--err-fg); }
+    .node.s-skipped { border-color: var(--info-fg); }
+    .node.s-skipped .step-num { background: var(--info-bg); color: var(--info-fg); border-color: var(--info-fg); }
+    .node.s-cancelled { border-color: var(--text-muted); }
+    .node-label { font-weight: 600; font-size: 13px; color: var(--text-2); }
+    .node-msg { font-size: 12px; color: var(--text-3); margin-top: 2px; word-break: break-word; }
+    .node-meta { font-size: 10.5px; color: var(--text-muted); margin-top: 4px; }
+    .node-meta code { background: rgba(0,0,0,.05); padding: 1px 4px; border-radius: 3px; font-size: 10.5px; }
+    .node-time {
+      font-size: 10.5px; color: var(--text-muted); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .node-time .ag-stamp-rel { font-weight: 600; color: var(--text-2, #475569); }
+    .node-time .ag-stamp-sep { opacity: .5; }
+    .node-time .ag-stamp-abs { opacity: .85; }
+
+    /* Report-node metrics panel — tiles + http-code pills + per-tx table. */
+    .metrics-block {
+      margin-top: 10px; padding: 12px;
+      background: var(--surface-inset, rgba(0,0,0,.025));
+      border-radius: 8px;
+      border: 1px solid var(--border-soft, rgba(0,0,0,.08));
+    }
+    .metric-tiles {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 8px;
+    }
+    .metric-tile {
+      padding: 10px 12px;
+      background: var(--surface, white);
+      border-radius: 6px;
+      border: 1px solid var(--border-soft, rgba(0,0,0,.06));
+    }
+    .metric-num { font-size: 20px; font-weight: 700; color: var(--text-1, #111); line-height: 1.2; }
+    .metric-lbl { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; text-transform: uppercase; letter-spacing: .04em; }
+    .metric-sub { font-size: 11px; color: var(--text-3); margin-top: 3px; }
+
+    .codes-row {
+      display: flex; flex-wrap: wrap; gap: 5px;
+      margin-top: 10px;
+    }
+    .code-pill {
+      font-size: 11px; padding: 3px 8px; border-radius: 999px;
+      background: rgba(0,0,0,.05); color: var(--text-2);
+    }
+    .code-pill.code-ok  { background: rgba(22,163,74,.12); color: var(--ok-fg, #16a34a); }
+    .code-pill.code-info{ background: rgba(59,130,246,.12); color: #2563eb; }
+    .code-pill.code-err { background: rgba(220,38,38,.12); color: var(--err-fg, #dc2626); }
+
+    .tx-table {
+      width: 100%; margin-top: 10px;
+      border-collapse: collapse; font-size: 11.5px;
+    }
+    .tx-table th, .tx-table td {
+      padding: 5px 8px; text-align: center;
+      border-bottom: 1px solid var(--border-soft, rgba(0,0,0,.06));
+    }
+    .tx-table th { font-weight: 600; color: var(--text-muted); text-transform: uppercase; font-size: 10px; letter-spacing: .04em; }
+    .tx-table td code { font-size: 11px; }
+
+    .err-block { margin-top: 10px; }
+    .err-block-hd { font-size: 11px; font-weight: 600; color: var(--err-fg, #dc2626); text-transform: uppercase; letter-spacing: .04em; }
+    .err-list { margin: 4px 0 0 0; padding-left: 18px; font-size: 11.5px; color: var(--text-2); }
+    .err-list li { margin: 2px 0; line-height: 1.5; }
+
+    /* Verdict card */
+    .verdict-card {
+      padding: 18px; border-radius: 12px;
+      background: var(--surface-inset);
+      border: 2px solid var(--border-soft);
+      margin-top: 16px;
+    }
+    .verdict-card.v-pass { border-color: var(--ok-fg); }
+    .verdict-card.v-warn { border-color: var(--warn-fg); }
+    .verdict-card.v-fail { border-color: var(--err-fg); }
+    .verdict-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .verdict-label {
+      font-size: 11px; text-transform: uppercase; letter-spacing: .5px;
+      color: var(--text-muted); font-weight: 700;
+    }
+    .verdict-pill {
+      padding: 4px 12px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; letter-spacing: .3px;
+      text-transform: uppercase;
+    }
+    .verdict-pill.v-pass { background: var(--ok-bg);   color: var(--ok-fg); }
+    .verdict-pill.v-warn { background: var(--warn-bg); color: var(--warn-fg); }
+    .verdict-pill.v-fail { background: var(--err-bg);  color: var(--err-fg); }
+    .verdict-score { font-size: 22px; font-weight: 700; }
+    .verdict-head .spacer { flex: 1; }
+    .verdict-headline { font-size: 14px; color: var(--text-1); margin-bottom: 8px; }
+    .verdict-findings { margin: 8px 0 0 18px; font-size: 12.5px; color: var(--text-2); }
+    .verdict-findings li { margin: 3px 0; }
+    .verdict-next {
+      margin-top: 10px; padding: 8px 10px; border-radius: 8px;
+      background: var(--surface-elev); border: 1px solid var(--border-faint);
+      font-size: 12.5px; color: var(--text-2);
+    }
+    .verdict-meta {
+      margin-top: 8px; font-size: 10.5px; color: var(--text-muted);
+    }
+
+    /* In-progress verdict card. Ollama's cold-start can take 60-180s
+       on first invocation; without this state the panel said "No
+       verdict yet" the whole time and users assumed the node hadn't
+       even started. The spinner + animated border tell them otherwise. */
+    .verdict-card.v-running {
+      border-color: var(--warn-fg);
+      background: var(--warn-bg);
+    }
+    .verdict-running-row {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 13px; color: var(--text-1);
+    }
+    .verdict-spinner {
+      width: 16px; height: 16px; border-radius: 50%;
+      border: 2px solid var(--warn-fg);
+      border-top-color: transparent;
+      animation: verdictSpin 0.9s linear infinite;
+      flex: 0 0 auto;
+    }
+    .verdict-running-sub {
+      margin-top: 6px; font-size: 11.5px; color: var(--text-muted);
+    }
+    @keyframes verdictSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Trace */
+    .trace-pane {
+      background: var(--code-bg); color: var(--code-fg);
+      border-radius: 10px; padding: 12px;
+      font-family: "Consolas", "Monaco", monospace; font-size: 11.5px;
+      max-height: 280px; overflow-y: auto;
+      margin-top: 12px;
+    }
+    .trace-line { white-space: pre-wrap; word-break: break-all; }
+    .trace-line .ts { color: rgba(255,255,255,.45); }
+    .trace-line .ev { color: #c4b5fd; }
+    .trace-line .node { color: #fbbf24; }
+
+    .empty-msg { color: var(--text-muted); font-size: 12px; padding: 20px; text-align: center; }
+    .sub-h3 {
+      font-size: 12px; text-transform: uppercase; letter-spacing: .5px;
+      color: var(--text-muted); font-weight: 700;
+      margin: 22px 0 10px;
+    }
+  </style>
+  <link rel="stylesheet" href="/static/lr_stepper.css">
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <a class="top-link" href="/" title="Hub">← Hub</a>
+    <!-- Persistent step stepper. data-current="overview" — the
+         engine view is conceptually the Pipeline overview with a
+         debug HUD, so we don't highlight any individual step. The
+         "Engine view (debug)" badge below makes the role explicit. -->
+    <div id="lrStepperMount" class="lr-stepper-mount" data-current="overview"></div>
+    <span class="badge-tool" style="background:linear-gradient(135deg,#64748b,#334155)">
+      Engine view (debug)
+    </span>
+    <button class="top-link" id="themeToggle">☀️</button>
+  </div>
+
+  <div class="shell">
+
+    <!-- ── Left column: controls ───────────────────────────────────── -->
+    <aside>
+      <div class="panel">
+        <h2>Readiness</h2>
+        <p class="panel-sub">Local services the agent will need.</p>
+        <div class="health-row" id="healthRow">
+          <span class="pill" id="pillAi"><span class="dot"></span>AI…</span>
+          <span class="pill" id="pillLr"><span class="dot"></span>LR…</span>
+        </div>
+        <div id="healthHint" class="empty-msg" style="padding:6px 0; text-align:left; font-size:11px"></div>
+      </div>
+
+      <div class="panel" style="margin-top:14px">
+        <h2>Inputs</h2>
+        <p class="panel-sub">
+          Pick where the VuGen script comes from, then tweak the load
+          shape if you want. Defaults are sensible.
+        </p>
+
+        <!-- ── Script source picker ────────────────────────────────── -->
+        <!-- "Last recording" is HIDDEN by default; the JS reveals it
+             when /agent/state.recorded_available.present is true.
+             When present, it's auto-selected so the user doesn't have
+             to manually wire Step 1 → Step 2. -->
+        <div class="source-block">
+          <label class="source-opt" id="srcRecordedRow" style="display:none">
+            <input type="radio" name="src" value="recorded">
+            <div>
+              <div class="source-opt-title">Last recording <span id="srcRecordedFresh" class="badge" style="font-size:10px; padding:1px 6px; background:var(--accent-bg, #e6f4ff); color:var(--accent); border-radius:8px; margin-left:6px">fresh</span></div>
+              <div class="source-opt-sub">Auto-picked from <code>/tools/lr-recorder</code> output. <span id="srcRecordedMeta" style="opacity:.75"></span></div>
+            </div>
+          </label>
+          <label class="source-opt">
+            <input type="radio" name="src" value="last_correlated">
+            <div>
+              <div class="source-opt-title">Last correlated</div>
+              <div class="source-opt-sub">Pulls from <code>/tools/loadrunner</code> export.</div>
+            </div>
+          </label>
+          <label class="source-opt">
+            <input type="radio" name="src" value="uploaded" checked>
+            <div>
+              <div class="source-opt-title">Upload my script</div>
+              <div class="source-opt-sub">Drop a zipped VuGen script folder (Action.c + .usr inside).</div>
+            </div>
+          </label>
+        </div>
+
+        <!-- Upload control (only meaningful when source = uploaded) -->
+        <div id="uploadBox" class="upload-box">
+          <input type="file" id="scriptFile" accept=".zip,application/zip" style="display:none">
+          <button class="btn secondary" id="pickFileBtn" style="width:100%">
+            📁 Choose .zip script…
+          </button>
+
+          <div class="folder-divider"><span>or paste a local folder</span></div>
+
+          <div class="folder-row">
+            <input type="text" id="folderPath"
+                   placeholder="C:\Users\you\Documents\YourScript"
+                   spellcheck="false" autocomplete="off">
+            <button class="btn secondary" id="useFolderBtn">Use this folder</button>
+          </div>
+          <div class="hint" style="font-size:10.5px; color:var(--text-muted); margin-top:4px">
+            Skips the zip step — the agent reads the folder in place
+            (Action.c + vuser_init.c + .usr expected at the root).
+          </div>
+
+          <div id="uploadStatus" class="upload-status">
+            <span class="upload-status-empty">No script loaded yet.</span>
+          </div>
+        </div>
+
+        <!-- Enhance / correlate options. Default = propose (today's
+             behaviour). Auto-apply variants close the manual two-click
+             loop by running stages 4 + 5 of the correlator in-pipeline. -->
+        <div class="sub-h3" style="margin-top:18px; margin-bottom:8px">Correlate (Enhance step)</div>
+        <div class="field" style="margin-bottom:4px">
+          <label for="f-apply-mode">Apply mode</label>
+          <select id="f-apply-mode">
+            <option value="propose" selected>Propose only — review at /tools/loadrunner before applying (default)</option>
+            <option value="auto_apply_safe">Auto-apply (safe) — only JSON + header candidates</option>
+            <option value="auto_apply">Auto-apply (all) — every candidate, including text/regex</option>
+          </select>
+          <div class="hint" style="font-size:10.5px; color:var(--text-muted); margin-top:4px">
+            Auto-apply needs a recorded script with snapshots. On failure the pipeline falls back to the original script — never halts.
+          </div>
+        </div>
+
+        <div class="sub-h3" style="margin-top:18px; margin-bottom:8px">Load shape</div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Vusers</label>
+            <input type="number" id="f-vusers" value="10" min="1" max="50000">
+          </div>
+          <div class="field">
+            <label>Duration (s)</label>
+            <input type="number" id="f-duration" value="300" min="1" max="604800">
+          </div>
+          <div class="field">
+            <label>Ramp up (s)</label>
+            <input type="number" id="f-rampup" value="60" min="0" max="86400">
+          </div>
+          <div class="field">
+            <label>Ramp down (s)</label>
+            <input type="number" id="f-rampdown" value="30" min="0" max="86400">
+          </div>
+          <div class="field">
+            <label>Pacing (s)</label>
+            <input type="number" id="f-pacing" value="1" min="0" max="3600">
+          </div>
+          <div class="field">
+            <label>Think time</label>
+            <select id="f-think">
+              <option value="as_recorded">As recorded</option>
+              <option value="ignore">Ignore</option>
+              <option value="random">Random</option>
+            </select>
+          </div>
+          <div class="field" style="grid-column: 1/-1">
+            <label>
+              <input type="checkbox" id="f-retry" checked
+                     style="vertical-align:middle; margin-right:4px">
+              Auto-retry validate on transient errors
+            </label>
+            <span class="hint">Retries once with a longer mdrv timeout if only -27728/timeout-like codes fired.</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn big" id="runBtn">▶ Run pipeline</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn secondary" id="cancelBtn" disabled>Cancel run</button>
+          <button class="btn secondary" id="resetBtn" style="margin-left:auto">Reset</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ── Right column: progress + trace + verdict ─────────────────── -->
+    <main>
+      <div class="panel">
+        <h2 id="runHeader">No run yet</h2>
+        <p class="panel-sub" id="runSub">Click <strong>Run pipeline</strong> to start the agent.</p>
+
+        <div class="nodes" id="nodes"></div>
+      </div>
+
+      <div class="panel" style="margin-top:16px">
+        <h2>Verdict</h2>
+        <p class="panel-sub">Ollama summarises the run when all stages finish.</p>
+        <div id="verdictWrap"><div class="empty-msg">No verdict yet.</div></div>
+      </div>
+
+      <div class="panel" style="margin-top:16px">
+        <h2>Trace</h2>
+        <p class="panel-sub">Live event log — what the agent decided and when.</p>
+        <div class="trace-pane" id="tracePane">
+          <div class="empty-msg" style="color:#94a3b8">No events yet.</div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+  // ── Cross-page nav highlight ──────────────────────────────────────
+  // See lr_runner.html for the full rationale; same IIFE on every LR
+  // page so the active tab pill is data-driven.
+  (function highlightCurrentLrTool() {
+    var path = window.location.pathname.replace(/\/$/, '');
+    var slugs = {
+      '/tools/lr-pipeline': 'pipeline',
+      '/tools/lr-recorder': 'recorder',
+      '/tools/loadrunner':  'correlator',
+      '/tools/lr-runner':   'runner',
+      '/tools/lr-agent':    'agent',
+    };
+    var here = slugs[path];
+    if (!here) return;
+    var link = document.querySelector('.lr-nav-link[data-nav="' + here + '"]');
+    if (link) link.setAttribute('aria-current', 'page');
+  })();
+
+  // ── Theme toggle ───────────────────────────────────────────────────
+  const themeBtn = document.getElementById('themeToggle');
+  function refreshThemeIcon() {
+    const t = document.documentElement.getAttribute('data-theme') || 'light';
+    themeBtn.textContent = (t === 'dark') ? '🌙' : '☀️';
+  }
+  themeBtn.addEventListener('click', () => {
+    const cur = document.documentElement.getAttribute('data-theme') || 'light';
+    const next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('h2l-theme', next); } catch (_) {}
+    refreshThemeIcon();
+  });
+  refreshThemeIcon();
+
+  function escapeHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+      ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  }
+
+  // ── "Last run" timestamp helpers (agent) ──────────────────────────
+  //
+  // Each agent node carries ``started_at`` and ``ended_at`` fields
+  // populated by the orchestrator. We format them with the same
+  // shape the LR Runner uses so the two UIs feel consistent: a
+  // relative pill (the headline a user scans for staleness) plus
+  // the absolute local-clock time (so they can correlate with log
+  // files when triaging). Tooltip carries the fully resolved
+  // weekday/date/seconds.
+  function _agFmtStamp(iso) {
+    if (!iso) return null;
+    let d;
+    try { d = new Date(iso); } catch (_) { return null; }
+    if (!d || isNaN(d.getTime())) return null;
+    const now = Date.now();
+    const deltaS = Math.max(0, Math.round((now - d.getTime()) / 1000));
+    let rel;
+    if (deltaS < 15) rel = 'just now';
+    else if (deltaS < 60) rel = deltaS + ' sec ago';
+    else if (deltaS < 3600) rel = Math.round(deltaS / 60)   + ' min ago';
+    else if (deltaS < 86400) rel = Math.round(deltaS / 3600) + ' h ago';
+    else if (deltaS < 604800) rel = Math.round(deltaS / 86400) + (deltaS < 172800 ? ' day ago' : ' days ago');
+    else if (deltaS < 2592000) rel = Math.round(deltaS / 604800) + ' wk ago';
+    else if (deltaS < 31536000) rel = Math.round(deltaS / 2592000) + ' mo ago';
+    else rel = Math.round(deltaS / 31536000) + ' yr ago';
+    const sameDay = d.toDateString() === new Date(now).toDateString();
+    let abs;
+    if (sameDay) {
+      abs = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    } else {
+      abs = d.toLocaleString([], {
+        month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+      });
+    }
+    let title;
+    try {
+      title = d.toLocaleString([], {
+        weekday: 'short', year: 'numeric', month: 'short', day: 'numeric',
+        hour: 'numeric', minute: '2-digit', second: '2-digit',
+      });
+    } catch (_) { title = d.toString(); }
+    return { rel, abs, title };
+  }
+  // Re-render every visible node-time pill every 30 s so the
+  // relative half ages forward without requiring a fresh /agent/state
+  // poll. The agent UI polls every 2 s already, but we don't want
+  // the relative time to lag during a quiet moment when no node
+  // status has actually changed.
+  function _agTickStamps() {
+    document.querySelectorAll('.node-time[data-stamp-iso]').forEach(el => {
+      const iso = el.getAttribute('data-stamp-iso');
+      const fm  = _agFmtStamp(iso);
+      if (!fm) return;
+      const rel = el.querySelector('.ag-stamp-rel');
+      const abs = el.querySelector('.ag-stamp-abs');
+      if (rel) rel.textContent = fm.rel;
+      if (abs) abs.textContent = fm.abs;
+      el.setAttribute('title', fm.title);
+    });
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    setInterval(_agTickStamps, 30 * 1000);
+  });
+
+  // ── Node labels + ordering ─────────────────────────────────────────
+  // Keep this in lockstep with tools/lr_agent/shared.NODE_IDS — the
+  // backend will run any node that's in the state machine, the UI just
+  // needs to know which ones to render and in what order.
+  const NODE_IDS = ['import_script', 'enhance', 'scenario', 'validate',
+                    'execute', 'report', 'verdict'];
+  const NODE_LABELS = {
+    import_script: 'Import script',
+    enhance:       'Enhance (correlate)',
+    scenario:      'Build scenario',
+    validate:      'Validate (replay)',
+    execute:       'Execute load test',
+    report:        'Generate report',
+    verdict:       'LLM verdict',
+  };
+
+  // ── Renderers ──────────────────────────────────────────────────────
+  function renderNodes(state) {
+    const nodes = (state && state.nodes) || {};
+    const wrap = document.getElementById('nodes');
+    wrap.innerHTML = NODE_IDS.map((nid, idx) => {
+      const n = nodes[nid] || { status: 'pending' };
+      const cls = 's-' + (n.status || 'pending');
+      const details = n.details || {};
+      const metaParts = [];
+      if (details.file_count != null) metaParts.push(`${details.file_count} files`);
+      if (details.size_bytes != null) metaParts.push(`${details.size_bytes.toLocaleString()} bytes`);
+      if (details.lrs_path)           metaParts.push(`<code>${escapeHtml(details.lrs_path)}</code>`);
+      if (details.error_count != null) metaParts.push(`${details.error_count} errors, ${details.warn_count || 0} warnings`);
+      if (details.elapsed_sec != null) metaParts.push(`${details.elapsed_sec}s`);
+      if (details.run_id)             metaParts.push(`run=<code>${escapeHtml(details.run_id)}</code>`);
+      if (details.pid)                metaParts.push(`pid=${details.pid}`);
+      if (details.lrr_path)           metaParts.push(`lrr=<code>${escapeHtml(details.lrr_path)}</code>`);
+      if (details.html_path)          metaParts.push(`<code>${escapeHtml(details.html_path)}</code>`);
+      if (details.attempts && details.attempts > 1) metaParts.push(`attempts=${details.attempts}`);
+      if (details.codes && details.codes.length)
+        metaParts.push(`codes: ${details.codes.map(c => '-'+c).join(', ')}`);
+      // Enhance node fields. ``candidate_count`` is always emitted by
+      // enhance (even on 0) so we use it as the trigger for the
+      // by-kind / review-link extras below.
+      if (nid === 'enhance' && details.candidate_count != null) {
+        metaParts.push(`${details.candidate_count} candidate${details.candidate_count === 1 ? '' : 's'}`);
+        const byKind = details.by_kind || {};
+        const kindStr = Object.entries(byKind)
+          .map(([k, v]) => `${escapeHtml(k)}:${v}`).join(', ');
+        if (kindStr) metaParts.push(`by kind: ${kindStr}`);
+        // Surface apply_mode so the user always knows which mode this
+        // run was driven in — especially important when auto-apply
+        // silently fell back to propose semantics.
+        if (details.apply_mode) {
+          metaParts.push(`mode=<code>${escapeHtml(details.apply_mode)}</code>`);
+        }
+        if (details.auto_applied) {
+          metaParts.push(`<span style="color:var(--ok-fg, #16a34a); font-weight:600">auto-applied ${details.applied_count || 0}/${details.candidate_count}</span>`);
+        } else if (details.auto_apply_error) {
+          metaParts.push(`<span style="color:var(--warn-fg, #d97706); font-weight:600">auto-apply skipped</span>`);
+        }
+      }
+      // The user wants a "system date" timestamp on every stage so
+      // they can tell at a glance whether what they're looking at is
+      // fresh or left over from a previous run. Format the agent
+      // node's ended_at / started_at as relative + local-clock time
+      // instead of the raw ISO string we used to slice and dice.
+      const time = n.ended_at || n.started_at;
+      const timeFm = _agFmtStamp(time);
+      const timeAttrs = timeFm
+        ? ` data-stamp-iso="${escapeHtml(time)}" title="${escapeHtml(timeFm.title)}"`
+        : '';
+      // Surface up to 3 individual replay findings inline so the user
+      // doesn't have to crack open the log to know WHICH request
+      // failed. Only the validate node currently produces findings;
+      // other nodes' details.findings is undefined and skipped.
+      const findings = Array.isArray(details.findings) ? details.findings : [];
+      const findingsHtml = findings.slice(0, 3).map(f => {
+        const code = f.code ? `<code style="color:var(--err-fg, #dc2626)">-${escapeHtml(f.code)}</code>` : '';
+        const line = f.line ? `<code>Action.c:${f.line}</code>` : '';
+        const cnt  = (f.count && f.count > 1) ? ` <span style="opacity:.65">×${f.count}</span>` : '';
+        return `<li style="margin:3px 0; line-height:1.45">
+          ${[code, line].filter(Boolean).join(' &nbsp;')}${code || line ? ' &nbsp;' : ''}${escapeHtml(f.text || '')}${cnt}
+        </li>`;
+      }).join('');
+      const more = findings.length > 3
+        ? `<li style="opacity:.7; font-style:italic">+ ${findings.length - 3} more — see the log file.</li>`
+        : '';
+
+      // Enhance node: render auto-apply outcome (if applicable) +
+      // top correlation candidates + a clear "Review at correlator"
+      // CTA. When auto_applied=true we surface insert/replacement
+      // counts; when auto_apply_error is set we explain why the
+      // pipeline fell back to the original script.
+      let enhanceExtras = '';
+      if (nid === 'enhance') {
+        // ── Auto-apply outcome strip (top of the block) ─────────────
+        let autoBlock = '';
+        if (details.auto_applied) {
+          const kinds = details.applied_kinds || {};
+          const kindStr = Object.entries(kinds)
+            .map(([k, v]) => `${escapeHtml(k)}\u00d7${v}`).join(', ');
+          const namesArr = Array.isArray(details.applied_vars) ? details.applied_vars : [];
+          const namesHtml = namesArr.slice(0, 6).map(n =>
+            `<code style="background:rgba(22,163,74,.10); padding:1px 5px; border-radius:4px; font-size:11px">${escapeHtml(n)}</code>`
+          ).join(' ');
+          autoBlock = `
+            <div style="margin-top:8px; padding:8px 10px; border-radius:6px;
+                        border:1px solid rgba(22,163,74,.30);
+                        background:rgba(22,163,74,.06);">
+              <div style="font-size:12px; font-weight:600; color:var(--ok-fg, #16a34a)">
+                Auto-applied ${details.applied_count || 0} correlation(s)
+              </div>
+              <div style="font-size:11.5px; color:var(--text-2); margin-top:3px">
+                ${details.insert_count || 0} <code>web_reg_save_param</code> insert(s),
+                ${details.replacement_count || 0} literal replacement(s)${kindStr ? ', kinds: ' + kindStr : ''}.
+              </div>
+              ${namesHtml ? `<div style="margin-top:6px">${namesHtml}${namesArr.length > 6 ? ` <span style="opacity:.65; font-size:11px">+${namesArr.length - 6} more</span>` : ''}</div>` : ''}
+              <div style="font-size:11px; opacity:.7; margin-top:4px; font-style:italic">
+                Pipeline continues with <code>Action_correlated.c</code>.
+              </div>
+            </div>`;
+        } else if (details.auto_apply_error) {
+          autoBlock = `
+            <div style="margin-top:8px; padding:8px 10px; border-radius:6px;
+                        border:1px solid rgba(217,119,6,.30);
+                        background:rgba(217,119,6,.06);">
+              <div style="font-size:12px; font-weight:600; color:var(--warn-fg, #d97706)">
+                Auto-apply skipped — using original script
+              </div>
+              <div style="font-size:11.5px; color:var(--text-2); margin-top:3px; word-break:break-word">
+                ${escapeHtml(details.auto_apply_error)}
+              </div>
+            </div>`;
+        }
+
+        const tops = Array.isArray(details.top_candidates) ? details.top_candidates : [];
+        const topsHtml = tops.slice(0, 5).map(c => {
+          const name = escapeHtml(c.name || '?');
+          const val  = c.value ? `<code style="background:var(--bg-2, #f6f8fa); padding:1px 5px; border-radius:4px">${escapeHtml(c.value)}</code>` : '';
+          const kind = c.kind ? `<span style="opacity:.65; font-size:11px">${escapeHtml(c.kind)}</span>` : '';
+          const loc  = c.location ? `<span style="opacity:.65; font-size:11px">\u2192 ${escapeHtml(c.location)}</span>` : '';
+          return `<li style="margin:3px 0; line-height:1.55">
+            <strong>${name}</strong> ${val} &nbsp; ${kind} ${loc}
+          </li>`;
+        }).join('');
+        const moreCand = tops.length > 5 && details.candidate_count > 5
+          ? `<li style="opacity:.7; font-style:italic">+ ${details.candidate_count - 5} more</li>` : '';
+        // Hide the "Review & apply" CTA once auto-apply has already
+        // rewritten the script — the user is done.
+        const review = (details.review_url && !details.auto_applied)
+          ? `<div style="margin-top:8px">
+               <a href="${escapeHtml(details.review_url)}" target="_blank"
+                  style="display:inline-block; padding:6px 12px; background:var(--accent); color:white; border-radius:6px; text-decoration:none; font-size:12px">
+                 \u2192 Review &amp; apply at /tools/loadrunner
+               </a>
+             </div>` : '';
+        if (autoBlock || topsHtml || review) {
+          enhanceExtras = `
+            ${autoBlock}
+            ${topsHtml ? `<ul style="margin:6px 0 0 0; padding-left:18px; font-size:12px; color:var(--text-2)">${topsHtml}${moreCand}</ul>` : ''}
+            ${review}`;
+        }
+      }
+
+      // Report node: render parsed analysisui metrics inline so the
+      // user sees iterations / response times / throughput / HTTP code
+      // histogram WITHOUT opening report.html. The metrics dict is the
+      // structured output of tools/lr_runner/result_parser.py.
+      let reportExtras = '';
+      if (nid === 'report' && details.metrics && details.metrics.ok) {
+        const m = details.metrics;
+        const t = m.totals  || {};
+        const s = m.summary || {};
+        const tiles = [];
+
+        // ── Tile: iterations + pass/fail ────────────────────────────
+        if (t.iterations_total > 0) {
+          const passClr = (t.iterations_failed > 0)
+            ? 'color:var(--err-fg, #dc2626)' : 'color:var(--ok-fg, #16a34a)';
+          tiles.push(`
+            <div class="metric-tile">
+              <div class="metric-num">${t.iterations_total.toLocaleString()}</div>
+              <div class="metric-lbl">iterations</div>
+              <div class="metric-sub" style="${passClr}">
+                ${t.iterations_passed} pass${t.iterations_failed ? ` / ${t.iterations_failed} fail` : ''}${t.iterations_stopped ? ` / ${t.iterations_stopped} stop` : ''}
+              </div>
+            </div>`);
+        }
+
+        // ── Tile: response time ─────────────────────────────────────
+        if (t.avg_resp_time_sec != null) {
+          const avg = fmtSec(t.avg_resp_time_sec);
+          const mx  = t.max_resp_time_sec != null ? fmtSec(t.max_resp_time_sec) : null;
+          tiles.push(`
+            <div class="metric-tile">
+              <div class="metric-num">${avg}</div>
+              <div class="metric-lbl">avg response</div>
+              ${mx ? `<div class="metric-sub">max ${mx}</div>` : ''}
+            </div>`);
+        }
+
+        // ── Tile: throughput ────────────────────────────────────────
+        if (s.avg_hits_per_sec != null) {
+          tiles.push(`
+            <div class="metric-tile">
+              <div class="metric-num">${s.avg_hits_per_sec.toFixed(1)}</div>
+              <div class="metric-lbl">hits / sec</div>
+              ${s.total_hits ? `<div class="metric-sub">${s.total_hits.toLocaleString()} total</div>` : ''}
+            </div>`);
+        }
+
+        // ── Tile: max vusers ────────────────────────────────────────
+        if (s.max_vusers != null) {
+          tiles.push(`
+            <div class="metric-tile">
+              <div class="metric-num">${s.max_vusers}</div>
+              <div class="metric-lbl">max vusers</div>
+              ${s.duration_sec ? `<div class="metric-sub">${Math.round(s.duration_sec)}s run</div>` : ''}
+            </div>`);
+        }
+
+        // ── HTTP code histogram ─────────────────────────────────────
+        const codes = m.http_codes || {};
+        const codeRows = Object.entries(codes).sort((a, b) => b[1] - a[1]);
+        const codeHtml = codeRows.length ? `
+          <div class="codes-row">
+            ${codeRows.slice(0, 8).map(([c, n]) => {
+              const fam = c[0] === '2' ? 'ok' : (c[0] === '3' ? 'info' : 'err');
+              return `<span class="code-pill code-${fam}">${escapeHtml(c)} <b>×${n.toLocaleString()}</b></span>`;
+            }).join('')}
+          </div>` : '';
+
+        // ── Per-transaction breakdown (top 5 by avg) ────────────────
+        const txs = Array.isArray(m.transactions) ? m.transactions : [];
+        const txTop = txs.slice().sort((a, b) =>
+          (b.avg_sec || 0) - (a.avg_sec || 0)
+        ).slice(0, 5);
+        const txHtml = txTop.length ? `
+          <table class="tx-table">
+            <thead>
+              <tr>
+                <th style="text-align:left">Transaction</th>
+                <th>Pass</th><th>Fail</th>
+                <th>avg</th><th>p90</th><th>max</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${txTop.map(t => `
+                <tr>
+                  <td style="text-align:left"><code>${escapeHtml(t.name)}</code></td>
+                  <td>${t.passed}</td>
+                  <td style="${t.failed > 0 ? 'color:var(--err-fg, #dc2626); font-weight:600' : ''}">${t.failed}</td>
+                  <td>${t.avg_sec != null ? fmtSec(t.avg_sec) : '—'}</td>
+                  <td>${t.p90_sec != null ? fmtSec(t.p90_sec) : '—'}</td>
+                  <td>${t.max_sec != null ? fmtSec(t.max_sec) : '—'}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+          ${txs.length > 5 ? `<div style="font-size:11px; opacity:.65; margin-top:4px">+ ${txs.length - 5} more transaction(s) — see report.html for the full list.</div>` : ''}
+        ` : '';
+
+        // ── Top error messages (truncated to 3) ─────────────────────
+        const errs = Array.isArray(m.errors) ? m.errors : [];
+        const errHtml = errs.length ? `
+          <div class="err-block">
+            <div class="err-block-hd">Top errors</div>
+            <ul class="err-list">
+              ${errs.slice(0, 3).map(e => `
+                <li><b>×${e.count}</b> ${escapeHtml(e.message)}</li>`).join('')}
+              ${errs.length > 3 ? `<li style="opacity:.65; font-style:italic">+ ${errs.length - 3} more — see report.html</li>` : ''}
+            </ul>
+          </div>` : '';
+
+        const warns = Array.isArray(m.warnings) ? m.warnings : [];
+        const warnHtml = warns.length ? `
+          <div style="margin-top:6px; font-size:11px; opacity:.65; font-style:italic">
+            Parser notes: ${warns.map(escapeHtml).join('; ')}
+          </div>` : '';
+
+        if (tiles.length || codeHtml || txHtml || errHtml) {
+          reportExtras = `
+            <div class="metrics-block">
+              ${tiles.length ? `<div class="metric-tiles">${tiles.join('')}</div>` : ''}
+              ${codeHtml}
+              ${txHtml}
+              ${errHtml}
+              ${warnHtml}
+            </div>`;
+        }
+      }
+
+      return `
+        <div class="node ${cls}">
+          <div class="step-num">${idx + 1}</div>
+          <div>
+            <div class="node-label">${escapeHtml(NODE_LABELS[nid] || nid)}</div>
+            <div class="node-msg">${escapeHtml(n.message || ' ')}</div>
+            ${metaParts.length ? `<div class="node-meta">${metaParts.join(' · ')}</div>` : ''}
+            ${findingsHtml ? `<ul style="margin:6px 0 0 0; padding-left:18px; font-size:12px; color:var(--text-2)">${findingsHtml}${more}</ul>` : ''}
+            ${enhanceExtras}
+            ${reportExtras}
+          </div>
+          <div class="node-time"${timeAttrs}>${timeFm
+            ? '<span class="ag-stamp-rel">' + escapeHtml(timeFm.rel) + '</span>'
+              + ' <span class="ag-stamp-sep">·</span> '
+              + '<span class="ag-stamp-abs">' + escapeHtml(timeFm.abs) + '</span>'
+            : ''}</div>
+        </div>`;
+    }).join('');
+  }
+
+  // Format seconds → human-friendly response time. <1s shows ms,
+  // ≥1s shows seconds with 2 decimals. Mirrors _fmt_ms in
+  // tools/lr_agent/nodes/report.py so the agent UI and node message
+  // agree.
+  function fmtSec(sec) {
+    if (sec == null) return '—';
+    const v = Number(sec);
+    if (!isFinite(v)) return '—';
+    return v < 1 ? `${Math.round(v * 1000)}ms` : `${v.toFixed(2)}s`;
+  }
+
+  function renderVerdict(state) {
+    const v = (state && state.verdict) || {};
+    const nodes = (state && state.nodes) || {};
+    const verdictNode = nodes.verdict || {};
+    const out = document.getElementById('verdictWrap');
+
+    // When the verdict node is actively running (Ollama is generating)
+    // but no headline has landed yet, render an in-progress card with
+    // a spinner instead of the misleading "No verdict yet." empty
+    // state. Local Ollama models can take 60-180s on cold-start; this
+    // is the difference between users thinking the pipeline silently
+    // skipped the verdict vs knowing it's working.
+    const isRunning = (verdictNode.status === 'running');
+    if (isRunning && !v.headline && !v.verdict) {
+      const subMsg = (verdictNode.message ||
+                      'Local Ollama may take a minute on first call.');
+      const model = verdictNode.details && verdictNode.details.model;
+      out.innerHTML = `
+        <div class="verdict-card v-running">
+          <div class="verdict-head">
+            <span class="verdict-label">Verdict</span>
+            <span class="verdict-pill v-warn">RUNNING</span>
+            <div class="spacer"></div>
+          </div>
+          <div class="verdict-running-row">
+            <div class="verdict-spinner" aria-hidden="true"></div>
+            <div>Asking Ollama for a verdict…</div>
+          </div>
+          <div class="verdict-running-sub">${escapeHtml(subMsg)}</div>
+          ${model ? `<div class="verdict-meta">model: <code>${escapeHtml(model)}</code></div>` : ''}
+        </div>`;
+      return;
+    }
+
+    if (!v.headline && !v.verdict) {
+      out.innerHTML = '<div class="empty-msg">No verdict yet.</div>';
+      return;
+    }
+    const cls = v.verdict ? 'v-' + v.verdict : '';
+    out.innerHTML = `
+      <div class="verdict-card ${cls}">
+        <div class="verdict-head">
+          <span class="verdict-label">Verdict</span>
+          ${v.verdict ? `<span class="verdict-pill ${cls}">${v.verdict.toUpperCase()}</span>` : ''}
+          <div class="spacer"></div>
+          ${v.score != null ? `<div class="verdict-score">${v.score}/100</div>` : ''}
+        </div>
+        <div class="verdict-headline">${escapeHtml(v.headline || '—')}</div>
+        ${(v.findings && v.findings.length) ? `<ul class="verdict-findings">${
+          v.findings.map(f => `<li>${escapeHtml(f)}</li>`).join('')
+        }</ul>` : ''}
+        ${v.next_test ? `<div class="verdict-next"><strong>Next test:</strong> ${escapeHtml(v.next_test)}</div>` : ''}
+        <div class="verdict-meta">
+          ${v.model ? `model: <code>${escapeHtml(v.model)}</code>` : ''}
+          ${v.elapsed_ms ? ` · ${v.elapsed_ms} ms` : ''}
+          ${v.tokens_per_sec ? ` · ${v.tokens_per_sec} tok/s` : ''}
+        </div>
+      </div>`;
+  }
+
+  function renderTrace(state) {
+    const trace = (state && state.trace) || [];
+    const pane = document.getElementById('tracePane');
+    if (!trace.length) {
+      pane.innerHTML = '<div class="empty-msg" style="color:#94a3b8">No events yet.</div>';
+      return;
+    }
+    // Show last 60 lines.
+    const tail = trace.slice(-60);
+    pane.innerHTML = tail.map(e => {
+      const ts   = (e.ts || '').replace('T', ' ').slice(11, 19);
+      const ev   = e.event || '';
+      const node = e.node ? `[${e.node}] ` : '';
+      const msg  = e.message || '';
+      return `<div class="trace-line">
+        <span class="ts">${escapeHtml(ts)}</span>
+        <span class="ev">${escapeHtml(ev)}</span>
+        <span class="node">${escapeHtml(node)}</span>
+        ${escapeHtml(msg)}
+      </div>`;
+    }).join('');
+    pane.scrollTop = pane.scrollHeight;
+  }
+
+  function renderRunHeader(state, running) {
+    const head = document.getElementById('runHeader');
+    const sub  = document.getElementById('runSub');
+    if (!state.run_id) {
+      head.textContent = 'No run yet';
+      sub.innerHTML = 'Click <strong>Run pipeline</strong> to start the agent.';
+      return;
+    }
+    const statusMap = {
+      idle:      ['Idle',           'No active run.'],
+      running:   ['Running…',       'Agent is driving the pipeline.'],
+      finished:  ['Finished',       'All nodes completed cleanly.'],
+      failed:    ['Failed',         'One or more nodes errored. See the trace.'],
+      cancelled: ['Cancelled',      'Run was cancelled by user.'],
+    };
+    const [label, sublabel] = statusMap[state.status] || [state.status, ''];
+    head.textContent = `${label} — ${state.run_id}`;
+    sub.textContent  = sublabel;
+
+    document.getElementById('runBtn').disabled    = !!running;
+    document.getElementById('cancelBtn').disabled = !running;
+    document.getElementById('resetBtn').disabled  = !!running;
+  }
+
+  function renderHealth(blob) {
+    const ai = blob.ai || {};
+    const lr = blob.lr_install || {};
+    function setPill(id, ok, label, why) {
+      const el = document.getElementById(id);
+      el.classList.remove('ok', 'warn', 'err');
+      el.classList.add(ok ? 'ok' : 'err');
+      el.innerHTML = `<span class="dot"></span>${escapeHtml(label)}`;
+      el.title = why || '';
+    }
+    setPill('pillAi', ai.ok && ai.model_loaded,
+      ai.ok ? (ai.model_loaded ? `AI ✓ ${ai.default_model}` : `Model not pulled (${ai.default_model})`) : 'AI down',
+      ai.error || '');
+    setPill('pillLr', lr.detected,
+      lr.detected ? `LR ${lr.version || ''} ✓` : 'LR not detected',
+      lr.bin_dir || lr.error || '');
+
+    const hints = [];
+    if (!(ai.ok && ai.model_loaded)) {
+      if (!ai.ok) hints.push('Ollama down → start <code>ollama serve</code>');
+      else if (!ai.model_loaded) hints.push(`Pull model: <code>ollama pull ${ai.default_model}</code>`);
+    }
+    if (!lr.detected) hints.push('LoadRunner binaries not found → Validate / Execute / Report will be skipped');
+    document.getElementById('healthHint').innerHTML = hints.join('<br>');
+  }
+
+  // ── Network ────────────────────────────────────────────────────────
+  async function refresh() {
+    try {
+      const r = await fetch('/agent/state', { cache: 'no-store' });
+      const doc = await r.json();
+      const state   = doc.state || {};
+      const running = !!doc.running;
+      renderRunHeader(state, running);
+      renderNodes(state);
+      renderVerdict(state);
+      renderTrace(state);
+      reflectUploadFromState(state);
+      reflectRecordedBundle(doc.recorded_available || {}, state);
+      // Sync the source radio with persisted state on first load only —
+      // don't override a user who's mid-toggle. When a fresh recording
+      // is available AND no other source has been picked yet, default
+      // to "recorded" so the user doesn't have to click anything to
+      // bridge Step 1 → Step 2.
+      if (!window.__sourceSynced) {
+        const rec = doc.recorded_available || {};
+        const persistedSrc = (state.inputs || {}).script_source;
+        let pickedSrc = persistedSrc || 'uploaded';
+        const uploaded = (state.inputs || {}).uploaded_script_mtime || 0;
+        if (rec.present && !persistedSrc) pickedSrc = 'recorded';
+        // Auto-prefer the recording when it's strictly newer than the
+        // last upload (the user clearly re-recorded since last run).
+        if (rec.present && uploaded && rec.mtime > uploaded) pickedSrc = 'recorded';
+        const radio = document.querySelector(`input[name="src"][value="${pickedSrc}"]`);
+        if (radio) { radio.checked = true; refreshUploadVisibility(); }
+        // Sticky apply_mode: remember the user's last choice across
+        // page refreshes so a 30-minute load run doesn't reset them
+        // back to 'propose' if they were debugging in auto_apply mode.
+        const am = document.getElementById('f-apply-mode');
+        const persistedAM = (state.inputs || {}).apply_mode;
+        if (am && persistedAM && ['propose','auto_apply_safe','auto_apply'].includes(persistedAM)) {
+          am.value = persistedAM;
+        }
+        window.__sourceSynced = true;
+      }
+    } catch (e) { /* swallow */ }
+  }
+
+  // ── Recorded-bundle status: show/hide the "Last recording" radio ───
+  function reflectRecordedBundle(rec, state) {
+    const row = document.getElementById('srcRecordedRow');
+    if (!row) return;
+    if (!rec.present) {
+      row.style.display = 'none';
+      return;
+    }
+    row.style.display = '';
+    const meta = document.getElementById('srcRecordedMeta');
+    const kb   = (rec.size || 0) / 1024;
+    let when = '';
+    try {
+      when = new Date(rec.mtime * 1000).toLocaleString();
+    } catch (e) { when = rec.mtime_iso || ''; }
+    meta.textContent = `${kb.toFixed(1)} KB · captured ${when}`;
+    // Show the "fresh" badge only when the recording is newer than the
+    // last upload (so the user knows re-running picks up the new
+    // recording, not the stale upload).
+    const uploadedMtime = ((state || {}).inputs || {}).uploaded_script_mtime || 0;
+    const fresh = !uploadedMtime || rec.mtime > uploadedMtime;
+    document.getElementById('srcRecordedFresh').style.display = fresh ? '' : 'none';
+  }
+
+  async function refreshHealth() {
+    try {
+      const r = await fetch('/agent/health', { cache: 'no-store' });
+      const doc = await r.json();
+      renderHealth(doc);
+    } catch (e) {
+      renderHealth({ ai: { ok: false, error: 'fetch failed' },
+                     lr_install: { detected: false } });
+    }
+  }
+
+  // ── Script source: radio + upload ──────────────────────────────────
+  function chosenSource() {
+    const r = document.querySelector('input[name="src"]:checked');
+    return r ? r.value : 'uploaded';
+  }
+
+  function setUploadStatus(kind, text) {
+    const el = document.getElementById('uploadStatus');
+    el.className = 'upload-status upload-status-' + kind;
+    el.textContent = text;
+  }
+
+  function refreshUploadVisibility() {
+    const isUpload = (chosenSource() === 'uploaded');
+    document.getElementById('uploadBox').style.display = isUpload ? '' : 'none';
+  }
+
+  document.querySelectorAll('input[name="src"]').forEach(r => {
+    r.addEventListener('change', refreshUploadVisibility);
+  });
+  refreshUploadVisibility();
+
+  document.getElementById('pickFileBtn').addEventListener('click', () => {
+    document.getElementById('scriptFile').click();
+  });
+
+  document.getElementById('scriptFile').addEventListener('change', async (ev) => {
+    const f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    if (!f.name.toLowerCase().endsWith('.zip')) {
+      setUploadStatus('err', `${f.name} is not a .zip — zip the VuGen script folder first.`);
+      return;
+    }
+    setUploadStatus('busy', `Uploading ${f.name} (${f.size.toLocaleString()} bytes)…`);
+    try {
+      const r = await fetch('/agent/upload_script', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/zip',
+          'X-Filename':   f.name,
+        },
+        body: f,
+      });
+      const doc = await r.json();
+      if (doc.ok) {
+        const sc = doc.script || {};
+        setUploadStatus('ok',
+          `✓ ${sc.name || f.name} loaded — ${sc.file_count || '?'} files, ` +
+          `${(sc.size || f.size).toLocaleString()} bytes.`);
+        await refresh();
+      } else {
+        setUploadStatus('err', doc.error || 'Upload failed.');
+      }
+    } catch (e) {
+      setUploadStatus('err', 'Upload failed: ' + e);
+    }
+  });
+
+  // Local-folder import — server reads the folder in place, zips it
+  // server-side, and feeds the same stage0_prepare path the upload
+  // endpoint uses. No round-trip through the browser.
+  document.getElementById('useFolderBtn').addEventListener('click', async () => {
+    const path = document.getElementById('folderPath').value.trim();
+    if (!path) {
+      setUploadStatus('err', 'Paste a folder path first.');
+      return;
+    }
+    setUploadStatus('busy', `Loading from ${path}…`);
+    try {
+      const r = await fetch('/agent/use_local_folder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path }),
+      });
+      const doc = await r.json();
+      if (doc.ok) {
+        const sc = doc.script || {};
+        setUploadStatus('ok',
+          `✓ ${sc.name || path} loaded from folder — ${sc.file_count || '?'} files, ` +
+          `${(sc.size || 0).toLocaleString()} bytes.`);
+        await refresh();
+      } else {
+        setUploadStatus('err', doc.error || 'Folder import failed.');
+      }
+    } catch (e) {
+      setUploadStatus('err', 'Folder import failed: ' + e);
+    }
+  });
+
+  // Enter in the path field also triggers the button.
+  document.getElementById('folderPath').addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      document.getElementById('useFolderBtn').click();
+    }
+  });
+
+  // Reflect uploaded-script info into the status pill on every state
+  // refresh, so reopening the page after an upload shows the file too.
+  function reflectUploadFromState(state) {
+    const inputs = (state && state.inputs) || {};
+    if (inputs.script_source === 'uploaded' && inputs.uploaded_script_name) {
+      // Don't clobber a busy/err message currently being shown.
+      const cur = document.getElementById('uploadStatus');
+      if (cur.classList.contains('upload-status-busy')) return;
+      const fromFolder = inputs.uploaded_script_local_folder
+        ? ` from <code>${escapeHtml(inputs.uploaded_script_local_folder)}</code>`
+        : '';
+      const el = document.getElementById('uploadStatus');
+      el.className = 'upload-status upload-status-ok';
+      el.innerHTML =
+        `✓ ${escapeHtml(inputs.uploaded_script_name)} loaded${fromFolder} — ` +
+        `${inputs.uploaded_script_file_count || '?'} files, ` +
+        `${(inputs.uploaded_script_size_bytes || 0).toLocaleString()} bytes.`;
+      // Pre-fill the folder input on first load so the user sees what
+      // we used last time and can tweak it.
+      const fp = document.getElementById('folderPath');
+      if (fp && !fp.value && inputs.uploaded_script_local_folder) {
+        fp.value = inputs.uploaded_script_local_folder;
+      }
+    }
+  }
+
+  document.getElementById('runBtn').addEventListener('click', async () => {
+    const source = chosenSource();
+    if (source === 'uploaded') {
+      // Cheap pre-flight: warn if nothing uploaded yet so user doesn't
+      // have to wait for the first node to fail. Skipped entirely for
+      // source='recorded' (the bundle's existence was already verified
+      // when we offered the radio) and 'last_correlated' (the correlator
+      // tool owns its own readiness signalling).
+      const cur = document.getElementById('uploadStatus');
+      if (!cur.classList.contains('upload-status-ok')) {
+        if (!confirm('No script uploaded yet — Run will fail. Continue anyway?')) return;
+      }
+    }
+    const applyModeSel = document.getElementById('f-apply-mode');
+    const applyMode = (applyModeSel && applyModeSel.value) || 'propose';
+    const body = {
+      script_source: source,
+      apply_mode:    applyMode,
+      scenario: {
+        scenario_name:   'AgentScenario',
+        load_generator:  'localhost',
+        vusers:          parseInt(document.getElementById('f-vusers').value, 10) || 10,
+        ramp_up_sec:     parseInt(document.getElementById('f-rampup').value, 10) || 60,
+        duration_sec:    parseInt(document.getElementById('f-duration').value, 10) || 300,
+        ramp_down_sec:   parseInt(document.getElementById('f-rampdown').value, 10) || 30,
+        pacing_sec:      parseInt(document.getElementById('f-pacing').value, 10) || 0,
+        think_time_mode: document.getElementById('f-think').value,
+      },
+      auto_retry_validate: document.getElementById('f-retry').checked,
+    };
+    try {
+      const r = await fetch('/agent/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const doc = await r.json();
+      if (!doc.ok) alert(doc.error || 'Failed to start');
+      await refresh();
+    } catch (e) {
+      alert('Failed: ' + e);
+    }
+  });
+
+  document.getElementById('cancelBtn').addEventListener('click', async () => {
+    if (!confirm('Cancel the running agent? In-flight Wlrun.exe will be killed.')) return;
+    await fetch('/agent/cancel', { method: 'POST' });
+    await refresh();
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', async () => {
+    if (!confirm('Reset the agent state? LR Runner state is NOT touched.')) return;
+    await fetch('/agent/reset', { method: 'POST' });
+    await refresh();
+  });
+
+  // Poll every 2s. We keep the poll cheap (state.json is small) so
+  // this is fine even for hour-long runs.
+  setInterval(refresh, 2000);
+  // Health changes rarely; check every 30s.
+  setInterval(refreshHealth, 30000);
+
+  refresh();
+  refreshHealth();
+</script>
+<script src="/static/lr_stepper.js" defer></script>
+</body>
+</html>

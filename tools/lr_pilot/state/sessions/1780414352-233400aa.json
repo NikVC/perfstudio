@@ -1,0 +1,25 @@
+{
+  "session_id": "1780414352-233400aa",
+  "created_at": "2026-06-02T15:32:32Z",
+  "updated_at": "2026-06-02T15:32:32Z",
+  "goal": "hello async world",
+  "model": "qwen2.5-coder:7b",
+  "provider": "ollama",
+  "messages": [
+    {
+      "role": "user",
+      "content": "hello async world",
+      "ts": "2026-06-02T15:32:32Z"
+    },
+    {
+      "role": "assistant",
+      "content": "(released)",
+      "ts": "2026-06-02T15:32:32Z"
+    }
+  ],
+  "tool_calls": [],
+  "final_answer": "(released)",
+  "status": "ok",
+  "turns_used": 1,
+  "elapsed_ms": 1
+}

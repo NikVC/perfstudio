@@ -1,0 +1,1810 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <title>LR Pilot — agentic copilot</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('h2l-theme');
+        if (t !== 'dark' && t !== 'light') t = 'light';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (_) { document.documentElement.setAttribute('data-theme', 'light'); }
+    })();
+  </script>
+  <style>
+    :root, html[data-theme="light"] {
+      --bg-page:        #f2f5fa;
+      --surface-elev:   #ffffff;
+      --surface-inset:  #f8fafc;
+      --text-1:         #0f172a;
+      --text-2:         #334155;
+      --text-3:         #475569;
+      --text-muted:     #64748b;
+      --border-soft:    #dce5f1;
+      --border-faint:   #eef2f7;
+      --accent:         #1d4ed8;
+      --accent-2:       #4338ca;
+      --ok-bg:          #d1f4dd;
+      --ok-fg:          #0f5132;
+      --warn-bg:        #fef3c7;
+      --warn-fg:        #92400e;
+      --err-bg:         #fee2e2;
+      --err-fg:         #991b1b;
+      --info-bg:        #dbeafe;
+      --info-fg:        #1e40af;
+      --muted-bg:       #eef2f7;
+      --muted-fg:       #475569;
+      --tool-bg:        #f1f5f9;
+      --tool-fg:        #334155;
+      --shadow:         0 6px 18px rgba(15, 23, 42, 0.06);
+    }
+    html[data-theme="dark"] {
+      --bg-page:        #0d1729;
+      --surface-elev:   #182840;
+      --surface-inset:  #0f1e38;
+      --text-1:         #e8f0fa;
+      --text-2:         #cbd5e1;
+      --text-3:         #94a3b8;
+      --text-muted:     #64748b;
+      --border-soft:    #253652;
+      --border-faint:   #1f2c46;
+      --accent:         #60a5fa;
+      --accent-2:       #a78bfa;
+      --ok-bg:          rgba(52,211,153,.18);
+      --ok-fg:          #6ee7b7;
+      --warn-bg:        rgba(252,211,77,.16);
+      --warn-fg:        #fcd34d;
+      --err-bg:         rgba(248,113,113,.18);
+      --err-fg:         #fca5a5;
+      --info-bg:        rgba(96,165,250,.22);
+      --info-fg:        #93c5fd;
+      --muted-bg:       rgba(71,85,105,.25);
+      --muted-fg:       #94a3b8;
+      --tool-bg:        rgba(56, 76, 110, .35);
+      --tool-fg:        #cbd5e1;
+      --shadow:         none;
+    }
+    html[data-theme="light"] { color-scheme: light; }
+    html[data-theme="dark"]  { color-scheme: dark;  }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 14px; line-height: 1.55;
+      background: var(--bg-page); color: var(--text-1);
+      display: flex; height: 100vh; overflow: hidden;
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 280px; flex-shrink: 0;
+      background: var(--surface-elev);
+      border-right: 1px solid var(--border-soft);
+      display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+    .side-head {
+      padding: 16px 18px; border-bottom: 1px solid var(--border-soft);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .brand-name { font-weight: 700; color: var(--text-1); font-size: 14px; }
+    .brand-sub  { font-size: 11px; color: var(--text-muted); }
+
+    .side-actions {
+      padding: 12px 14px; display: flex; gap: 8px;
+      border-bottom: 1px solid var(--border-faint);
+    }
+    .btn {
+      padding: 7px 14px; border-radius: 8px; border: 1px solid transparent;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: all .15s; display: inline-flex; align-items: center; gap: 6px;
+      text-decoration: none;     /* keep <a class="btn"> looking like a button */
+      white-space: nowrap;
+    }
+    a.btn:hover, a.btn:visited { text-decoration: none; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(29,78,216,.3); }
+    .btn-secondary {
+      background: var(--surface-inset); color: var(--text-2);
+      border: 1px solid var(--border-soft);
+    }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-danger {
+      background: transparent; color: var(--err-fg);
+      border: 1px solid var(--err-fg);
+    }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+    .side-list { flex: 1; overflow-y: auto; padding: 6px; }
+    .side-section-label {
+      font-size: 10px; text-transform: uppercase; letter-spacing: .12em;
+      color: var(--text-muted); font-weight: 600;
+      padding: 10px 10px 4px;
+    }
+    .session-item {
+      padding: 9px 10px; border-radius: 7px; cursor: pointer;
+      margin-bottom: 3px; transition: background .12s;
+      border: 1px solid transparent;
+    }
+    .session-item:hover { background: var(--surface-inset); }
+    .session-item.active {
+      background: var(--info-bg); border-color: var(--info-fg);
+    }
+    .session-goal {
+      font-size: 13px; color: var(--text-1);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .session-meta {
+      font-size: 11px; color: var(--text-muted);
+      margin-top: 2px; display: flex; gap: 8px;
+    }
+    .session-status {
+      display: inline-block; font-size: 10px; padding: 1px 6px;
+      border-radius: 4px; font-weight: 600;
+    }
+    .session-status.ok       { background: var(--ok-bg);   color: var(--ok-fg); }
+    .session-status.error    { background: var(--err-bg);  color: var(--err-fg); }
+    .session-status.running  { background: var(--info-bg); color: var(--info-fg); }
+    .session-status.pending_confirmation { background: var(--warn-bg); color: var(--warn-fg); }
+    .session-status.cancelled, .session-status.halt_max_turns {
+      background: var(--muted-bg); color: var(--muted-fg);
+    }
+
+    .side-foot {
+      border-top: 1px solid var(--border-soft);
+      padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; color: var(--text-muted);
+    }
+    .health-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 7px; border-radius: 99px;
+      font-weight: 600; font-size: 11px;
+    }
+    .health-pill.ok   { background: var(--ok-bg);  color: var(--ok-fg); }
+    .health-pill.bad  { background: var(--err-bg); color: var(--err-fg); }
+    .health-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: currentColor;
+    }
+
+    /* ── Main ── */
+    .main {
+      flex: 1; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .topbar {
+      padding: 12px 22px; display: flex; align-items: center; gap: 14px;
+      border-bottom: 1px solid var(--border-soft);
+      background: var(--surface-elev);
+    }
+    .topbar h1 {
+      font-size: 16px; font-weight: 700; color: var(--text-1); flex: 1;
+    }
+    .topbar h1 .sub {
+      font-size: 12px; color: var(--text-muted); font-weight: 500; margin-left: 8px;
+    }
+    .theme-toggle {
+      padding: 6px 12px; font-size: 12px; font-weight: 600;
+      border-radius: 7px; cursor: pointer; user-select: none;
+      background: var(--surface-inset); color: var(--text-2);
+      border: 1px solid var(--border-soft);
+    }
+    .theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Conversation pane ── */
+    .convo {
+      flex: 1; overflow-y: auto; padding: 22px 26px;
+      background: var(--bg-page);
+    }
+    .empty-state {
+      max-width: 720px; margin: 40px auto; padding: 32px;
+      border: 1px dashed var(--border-soft); border-radius: 14px;
+      background: var(--surface-elev); text-align: center;
+    }
+    .empty-state h2 {
+      font-size: 18px; font-weight: 700; color: var(--text-1); margin-bottom: 8px;
+    }
+    .empty-state p { color: var(--text-3); margin-bottom: 16px; }
+    .suggestions {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      max-width: 640px; margin: 0 auto;
+    }
+    .suggest-card {
+      padding: 12px 14px; border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: var(--surface-inset);
+      cursor: pointer; text-align: left;
+      font-size: 13px; color: var(--text-2);
+      transition: all .15s;
+    }
+    .suggest-card:hover {
+      border-color: var(--accent); color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .msg-row {
+      max-width: 920px; margin: 0 auto 14px;
+      display: flex; gap: 12px; align-items: flex-start;
+    }
+    .msg-avatar {
+      width: 30px; height: 30px; border-radius: 50%;
+      flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 700;
+    }
+    .msg-avatar.user { background: var(--info-bg); color: var(--info-fg); }
+    .msg-avatar.assistant { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; }
+    .msg-avatar.tool { background: var(--tool-bg); color: var(--tool-fg); }
+
+    .msg-bubble {
+      flex: 1; padding: 10px 14px; border-radius: 10px;
+      background: var(--surface-elev); border: 1px solid var(--border-faint);
+      color: var(--text-1); white-space: pre-wrap; word-wrap: break-word;
+      box-shadow: var(--shadow);
+    }
+    .msg-bubble.user { background: var(--info-bg); border-color: transparent; }
+    .msg-bubble.tool { background: var(--tool-bg); font-family: Consolas, monospace; font-size: 12px; }
+    .msg-meta { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+
+    .toolcall-card {
+      max-width: 920px; margin: 0 auto 12px;
+      padding: 10px 14px; border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: var(--surface-inset);
+    }
+    .toolcall-head {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 12px; color: var(--text-2);
+    }
+    .toolcall-name {
+      font-family: Consolas, monospace; font-weight: 700;
+      color: var(--accent); font-size: 13px;
+    }
+    .toolcall-status {
+      display: inline-block; font-size: 10px; padding: 2px 7px;
+      border-radius: 4px; font-weight: 700; margin-left: auto;
+    }
+    .toolcall-status.ok  { background: var(--ok-bg);  color: var(--ok-fg); }
+    .toolcall-status.err { background: var(--err-bg); color: var(--err-fg); }
+    .toolcall-args, .toolcall-result {
+      font-family: Consolas, monospace; font-size: 11px;
+      background: var(--bg-page); padding: 6px 8px;
+      border-radius: 6px; margin-top: 6px;
+      max-height: 240px; overflow: auto; white-space: pre-wrap;
+      color: var(--text-2);
+    }
+
+    .pending-card {
+      max-width: 920px; margin: 0 auto 14px;
+      padding: 14px 18px; border-radius: 12px;
+      border: 1px solid var(--warn-fg); background: var(--warn-bg);
+      color: var(--warn-fg);
+    }
+    .pending-card h3 { font-size: 14px; margin-bottom: 6px; }
+    .pending-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .pending-args {
+      margin-top: 10px; padding: 10px 12px; border-radius: 8px;
+      background: var(--surface-elev); color: var(--text-1);
+      border: 1px solid var(--border-soft);
+      font-size: 13px; line-height: 1.5;
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: 6px 14px;
+    }
+    .pending-arg-row {
+      display: contents;       /* lets row span both grid columns */
+    }
+    .pending-arg-key {
+      font-weight: 600; color: var(--text-2);
+      align-self: center;
+    }
+    .pending-arg-val { word-break: break-word; }
+    .pending-arg-val code {
+      background: rgba(0,0,0,0.06); padding: 1px 6px; border-radius: 4px;
+      font-size: 12px;
+    }
+    [data-theme="dark"] .pending-arg-val code { background: rgba(255,255,255,0.08); }
+    .pending-arg-null { color: var(--text-muted); font-style: italic; }
+    .pending-arg-pre {
+      grid-column: 2 / 3;
+      font-family: Consolas, "SF Mono", monospace; font-size: 12px;
+      background: var(--surface-inset); padding: 8px 10px;
+      border-radius: 6px; margin: 0;
+      white-space: pre-wrap; word-break: break-word;
+      max-height: 180px; overflow: auto;
+    }
+    .pending-arg-chip {
+      display: inline-block; margin: 2px 4px 2px 0;
+      padding: 2px 8px; border-radius: 12px;
+      background: var(--surface-inset); color: var(--text-2);
+      font-size: 12px;
+    }
+    .pending-arg-chip b { color: var(--text-1); margin-right: 4px; }
+    .pending-warn {
+      margin-top: 10px; padding: 10px 12px; border-radius: 8px;
+      background: var(--surface-elev); color: var(--text-1);
+      border: 1px solid var(--border-soft);
+      font-size: 13px; line-height: 1.5;
+    }
+    .pending-warn ul { margin: 6px 0 0 18px; padding: 0; }
+    .pending-warn li { margin-bottom: 3px; }
+    .pending-warn a { color: var(--accent); }
+    .pending-script-hint {
+      margin-top: 10px; padding: 8px 12px; border-radius: 8px;
+      background: var(--info-bg); color: var(--info-fg);
+      border: 1px solid var(--border-soft);
+      font-size: 13px; display: flex; gap: 8px; align-items: flex-start;
+    }
+    .pending-script-hint.warn {
+      background: var(--warn-bg); color: var(--warn-fg);
+    }
+    .pending-script-icon { flex: 0 0 auto; font-size: 16px; }
+    .pending-script-body { flex: 1; line-height: 1.45; }
+    .pending-script-body code {
+      background: rgba(0,0,0,0.06); padding: 1px 6px; border-radius: 4px;
+      font-size: 12px;
+    }
+    [data-theme="dark"] .pending-script-body code { background: rgba(255,255,255,0.08); }
+
+    /* ── Composer ── */
+    .composer {
+      border-top: 1px solid var(--border-soft);
+      background: var(--surface-elev);
+      padding: 14px 22px;
+    }
+    .composer-inner {
+      max-width: 920px; margin: 0 auto;
+      display: flex; gap: 10px; align-items: flex-end;
+    }
+    .composer textarea {
+      flex: 1; resize: none; border: 1px solid var(--border-soft);
+      border-radius: 10px; padding: 10px 12px;
+      font-family: inherit; font-size: 13px;
+      background: var(--surface-inset); color: var(--text-1);
+      min-height: 42px; max-height: 200px; outline: none;
+    }
+    .composer textarea:focus { border-color: var(--accent); }
+    .composer .composer-tip {
+      max-width: 920px; margin: 6px auto 0;
+      font-size: 11px; color: var(--text-muted);
+    }
+
+    .spinner {
+      display: inline-block; width: 14px; height: 14px; border-radius: 50%;
+      border: 2px solid var(--border-soft); border-top-color: var(--accent);
+      animation: spin 0.7s linear infinite; vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Streaming-cursor block that follows the partial assistant text
+       so the user sees the model is actively producing tokens (not
+       just stuck thinking). */
+    .cursor-blink {
+      display: inline-block; margin-left: 1px; color: var(--accent);
+      animation: cursor-blink 1s steps(2, end) infinite;
+    }
+    @keyframes cursor-blink { 50% { opacity: 0; } }
+
+    /* ── Model banner (auto-switch / model-not-pulled notice) ── */
+    .model-banner {
+      margin: 8px 16px 0; padding: 10px 14px; border-radius: 8px;
+      background: var(--err-bg); color: var(--err-fg);
+      border: 1px solid var(--border-soft);
+      font-size: 13px; line-height: 1.45;
+      display: flex; gap: 12px; align-items: flex-start;
+      flex-wrap: wrap;
+    }
+    .model-banner.ok   { background: var(--ok-bg);   color: var(--ok-fg);   }
+    .model-banner.warn { background: var(--warn-bg); color: var(--warn-fg); }
+    .model-banner .mb-actions { margin-left: auto; display: flex; gap: 6px; flex-shrink: 0; }
+    .model-banner code {
+      background: rgba(0,0,0,0.08); padding: 1px 6px; border-radius: 4px;
+      font-size: 12px;
+    }
+    [data-theme="dark"] .model-banner code { background: rgba(255,255,255,0.08); }
+
+    /* ── Live recording status card ── */
+    .rec-card {
+      margin: 8px 16px 0; padding: 12px 14px; border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: var(--surface-elev); color: var(--text-1);
+      font-size: 13px; line-height: 1.5;
+      display: flex; gap: 14px; align-items: center;
+      box-shadow: var(--shadow);
+    }
+    .rec-card .rec-icon {
+      width: 28px; height: 28px; flex: 0 0 28px;
+      border-radius: 50%; display: inline-flex;
+      align-items: center; justify-content: center;
+      font-size: 14px;
+    }
+    .rec-card.running .rec-icon { background: var(--err-bg); color: var(--err-fg); animation: rec-pulse 1.4s ease-in-out infinite; }
+    .rec-card.ok      .rec-icon { background: var(--ok-bg);  color: var(--ok-fg);  }
+    .rec-card.warn    .rec-icon { background: var(--warn-bg);color: var(--warn-fg);}
+    .rec-card.bad     .rec-icon { background: var(--err-bg); color: var(--err-fg); }
+    @keyframes rec-pulse {
+      0%,100% { transform: scale(1);   opacity: 1; }
+      50%     { transform: scale(1.18); opacity: .65; }
+    }
+    .rec-card .rec-body { flex: 1; min-width: 0; }
+    .rec-card .rec-title { font-weight: 600; font-size: 13px; }
+    .rec-card .rec-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .rec-card .rec-meta strong { color: var(--text-1); font-weight: 600; }
+    .rec-card .rec-actions {
+      display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .rec-card code {
+      background: rgba(0,0,0,0.06); padding: 1px 6px; border-radius: 4px;
+      font-size: 11px;
+    }
+    [data-theme="dark"] .rec-card code { background: rgba(255,255,255,0.08); }
+
+    /* ── Settings modal ── */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 9999; padding: 20px;
+      backdrop-filter: blur(2px);
+    }
+    [data-theme="dark"] .modal-backdrop { background: rgba(0, 0, 0, 0.65); }
+    .modal-card {
+      background: var(--surface-elev); color: var(--text-1);
+      border: 1px solid var(--border-soft); border-radius: 14px;
+      width: 100%; max-width: 540px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+      display: flex; flex-direction: column;
+      max-height: 90vh;
+      /* The convo behind the modal scrolls; isolate so children don't
+         catch wheel events meant for the modal body. */
+      isolation: isolate;
+    }
+    .modal-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 18px; border-bottom: 1px solid var(--border-soft);
+      background: var(--surface-elev); border-radius: 14px 14px 0 0;
+    }
+    .modal-head h3 { margin: 0; font-size: 16px; color: var(--text-1); }
+    .modal-body {
+      padding: 16px 18px; overflow: auto;
+      background: var(--surface-elev);
+    }
+    .modal-foot {
+      display: flex; gap: 8px; align-items: center;
+      padding: 12px 18px; border-top: 1px solid var(--border-soft);
+      background: var(--surface-elev); border-radius: 0 0 14px 14px;
+    }
+    .modal-foot .setting-hint { margin-right: auto; }
+    .setting-row {
+      display: flex; flex-direction: column; gap: 6px;
+      margin-bottom: 14px;
+    }
+    .setting-row-toggle {
+      flex-direction: row; align-items: center; gap: 10px;
+    }
+    .setting-row-toggle .setting-label { display: flex; flex-direction: column; gap: 2px; }
+    .setting-label {
+      font-size: 13px; font-weight: 600; color: var(--text-1);
+      display: block;
+    }
+    .setting-hint {
+      font-size: 11px; font-weight: 400; color: var(--text-muted);
+      display: block; margin-top: 2px;
+    }
+    .setting-row select,
+    .setting-row input[type="text"],
+    .setting-row input[type="number"] {
+      width: 100%; padding: 8px 10px; font-size: 13px;
+      background: var(--surface-inset); color: var(--text-1);
+      border: 1px solid var(--border-soft); border-radius: 6px;
+      font-family: inherit;
+    }
+    .setting-row select:focus,
+    .setting-row input[type="text"]:focus,
+    .setting-row input[type="number"]:focus {
+      outline: none; border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(29,78,216,0.15);
+    }
+    .setting-row input:disabled { opacity: 0.6; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="side-head">
+    <div class="brand-icon">🧭</div>
+    <div>
+      <div class="brand-name">LR Pilot</div>
+      <div class="brand-sub">Agentic copilot · Phase 1</div>
+    </div>
+  </div>
+  <div class="side-actions">
+    <button class="btn btn-primary" onclick="newChat()">＋ New chat</button>
+    <a class="btn btn-secondary" href="/" style="text-decoration:none">← Hub</a>
+  </div>
+  <div class="side-list" id="sideList">
+    <div class="side-section-label">Recent sessions</div>
+    <div id="sessionsList"></div>
+  </div>
+  <div class="side-foot">
+    <span id="healthPill" class="health-pill bad"><span class="health-dot"></span><span id="healthText">checking…</span></span>
+    <button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <h1 id="topTitle">Pilot <span class="sub" id="topSub">— ask about your pipeline state</span></h1>
+    <span id="modelTag" style="font-size:11px;color:var(--text-muted)"></span>
+    <button id="warmupBtn" class="btn btn-secondary btn-sm" onclick="warmUpModel()" title="Pre-load the configured model into Ollama's VRAM so the first chat turn doesn't time out">🔥 Warm up</button>
+    <button id="settingsBtn" class="btn btn-secondary btn-sm" onclick="openSettingsModal()" title="Pick a model and tune turn limits">⚙ Settings</button>
+    <button id="cancelBtn" class="btn btn-secondary btn-sm" style="display:none" onclick="cancelSession()">⏹ Cancel</button>
+  </header>
+
+  <!-- Auto-switch / model-not-pulled banner. Hidden by default; refreshHealth()
+       fills it in when the daemon told us we fell back to a different model
+       (or when no model is loaded at all). -->
+  <div id="modelBanner" class="model-banner" style="display:none"></div>
+
+  <!-- Live recording status card. Shown only while a recording is running
+       or has just finished — polls /rec/state every 2 s independently of
+       the chat so the user sees progress even if the LLM hasn't replied
+       yet. Auto-hides ~10 s after a successful recording so it doesn't
+       linger forever. -->
+  <div id="recCard" class="rec-card" style="display:none"></div>
+
+  <!-- Settings modal: model picker + max turns + confirmation toggle. -->
+  <div id="settingsModal" class="modal-backdrop" style="display:none" onclick="onSettingsBackdropClick(event)">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <h3>Pilot settings</h3>
+        <button class="btn btn-secondary btn-sm" onclick="closeSettingsModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="setting-row">
+          <span class="setting-label">AI provider
+            <small class="setting-hint">
+              <strong>Local Ollama</strong> = private, free, needs install + model pull.
+              <strong>Cloud (OpenAI-compatible)</strong> = no install, pay-per-use, works with OpenAI / OpenRouter / Groq / Together / vLLM / LM Studio.
+            </small>
+          </span>
+          <select id="settingsProviderPicker" onchange="onProviderPickerChange()">
+            <option value="ollama">Local Ollama (default)</option>
+            <option value="openai">Cloud (OpenAI-compatible)</option>
+          </select>
+        </label>
+        <label class="setting-row">
+          <span class="setting-label">Model
+            <small id="settingsModelHint" class="setting-hint"></small>
+          </span>
+          <select id="settingsModelPicker" onchange="onModelPickerChange()"></select>
+        </label>
+        <!-- Cloud-only fields. Hidden when provider == "ollama". -->
+        <label class="setting-row" id="settingsCloudModelRow" style="display:none">
+          <span class="setting-label">Cloud model
+            <small class="setting-hint">model id at the cloud endpoint, e.g. <code>gpt-4o-mini</code>, <code>anthropic/claude-3-haiku</code> (OpenRouter), <code>llama-3.1-70b-versatile</code> (Groq).</small>
+          </span>
+          <input id="settingsCloudModel" type="text" placeholder="gpt-4o-mini" />
+        </label>
+        <label class="setting-row" id="settingsApiBaseRow" style="display:none">
+          <span class="setting-label">API base URL
+            <small class="setting-hint">defaults to <code>https://api.openai.com/v1</code>. Override for OpenRouter (<code>https://openrouter.ai/api/v1</code>), Groq (<code>https://api.groq.com/openai/v1</code>), or any local OpenAI-compatible server.</small>
+          </span>
+          <input id="settingsApiBase" type="text" placeholder="https://api.openai.com/v1" />
+        </label>
+        <label class="setting-row" id="settingsApiKeyRow" style="display:none">
+          <span class="setting-label">API key
+            <small class="setting-hint">stored locally in <code>state/settings.json</code>; the UI never displays it again after save (only the last 4 chars).</small>
+          </span>
+          <input id="settingsApiKey" type="password" placeholder="sk-… or paste your provider's key" autocomplete="off" />
+        </label>
+        <label class="setting-row">
+          <span class="setting-label">Persona
+            <small id="settingsPersonaHint" class="setting-hint">how the agent thinks &amp; talks. The smoke-first / SLA / confirmation guardrails apply regardless of persona.</small>
+          </span>
+          <select id="settingsPersonaPicker" onchange="onPersonaPickerChange()"></select>
+        </label>
+        <div class="setting-row" id="settingsHostRow">
+          <span class="setting-label">Ollama host <small class="setting-hint">read-only — change via OLLAMA_HOST</small></span>
+          <input id="settingsHost" type="text" disabled />
+        </div>
+        <label class="setting-row">
+          <span class="setting-label">Max tool turns
+            <small class="setting-hint">how many tool→thought cycles before the agent stops</small>
+          </span>
+          <input id="settingsMaxTurns" type="number" min="1" max="20" />
+        </label>
+        <label class="setting-row">
+          <span class="setting-label">Turn timeout (seconds)
+            <small class="setting-hint">overall budget for one LLM turn. Streaming keeps this from being needed in healthy setups — 240 default is fine. Bump it only if a model is genuinely slow but still producing tokens (look for the "streamed for the full Xs budget without finishing" error).</small>
+          </span>
+          <input id="settingsTurnTimeout" type="number" min="30" max="900" />
+        </label>
+        <label class="setting-row">
+          <span class="setting-label">Stall timeout (seconds)
+            <small class="setting-hint">how long we tolerate ZERO bytes from Ollama before declaring the connection dead. 120 default — generous enough for a first-turn cold load (30–90 s while the model is paged into VRAM). Bump it only when a real cold-start needs longer; otherwise raise it on slower hardware. Increasing 'Turn timeout' won't help with stalls — increase this instead.</small>
+          </span>
+          <input id="settingsStallTimeout" type="number" min="15" max="600" />
+        </label>
+        <label class="setting-row setting-row-toggle">
+          <input id="settingsRequireConfirm" type="checkbox" />
+          <span class="setting-label">Confirm before mutating actions <small class="setting-hint">recommended ON</small></span>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <span id="settingsStatus" class="setting-hint"></span>
+        <button class="btn btn-secondary btn-sm" onclick="closeSettingsModal()">Cancel</button>
+        <button class="btn btn-primary btn-sm" onclick="saveSettings()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="convo" id="convo">
+    <!-- Empty state by default; replaced by message list when a chat starts. -->
+  </section>
+
+  <footer class="composer">
+    <div class="composer-inner">
+      <textarea id="goalInput" placeholder="Ask or instruct — e.g. 'record https://example.com', 'run the pipeline at 10 vusers for 5 minutes', 'did the last run pass?', 'kill anything stuck'."
+                onkeydown="onComposerKey(event)"></textarea>
+      <button id="sendBtn" class="btn btn-primary" onclick="sendMessage()">Send ▶</button>
+    </div>
+    <div class="composer-tip">
+      Press <kbd>Enter</kbd> to send, <kbd>Shift+Enter</kbd> for a newline. The agent can record flows, build scenarios, validate, execute, and analyse — every change-of-state waits for your explicit approval.
+    </div>
+  </footer>
+</main>
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────
+// Theme
+// ─────────────────────────────────────────────────────────────────────────
+function _curTheme(){return document.documentElement.getAttribute('data-theme')==='dark'?'dark':'light';}
+function toggleTheme(){const n=_curTheme()==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);try{localStorage.setItem('h2l-theme',n);}catch(_){}}
+
+// ─────────────────────────────────────────────────────────────────────────
+// State
+// ─────────────────────────────────────────────────────────────────────────
+let currentSessionId = null;
+let currentSession   = null;
+let sending          = false;
+let pollHandle       = null;
+
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+async function get(url){return fetch(url).then(r=>r.json()).catch(e=>({ok:false,error:String(e)}));}
+async function post(url, body){
+  return fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {}),
+  }).then(r=>r.json()).catch(e=>({ok:false,error:String(e)}));
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Health pill + model tag + auto-switch banner
+// ─────────────────────────────────────────────────────────────────────────
+async function refreshHealth(){
+  const h = await get('/pilot/health');
+  const pill = document.getElementById('healthPill');
+  const txt  = document.getElementById('healthText');
+  const tag  = document.getElementById('modelTag');
+  const banner = document.getElementById('modelBanner');
+  if (h.ok && h.provider && h.provider.ok) {
+    pill.className = 'health-pill ok';
+    const ml = h.provider.model_loaded ? 'ready' : 'model not pulled';
+    txt.textContent = `${h.provider.provider || 'ollama'} · ${ml}`;
+    tag.textContent = `${h.provider.default_model || ''} · ${h.skill_count || 0} skills`;
+
+    // Banner cases (most → least urgent):
+    //  1. Configured model is NOT installed → block: tell the user how to fix.
+    //  2. We auto-switched in the last turn  → warn: tell them what we picked.
+    //  3. Otherwise: hide.
+    if (h.provider.model_loaded === false) {
+      banner.style.display = 'flex';
+      banner.className = 'model-banner';
+      const installed = (h.provider.models || []);
+      const installedHint = installed.length
+        ? `Installed: ${installed.slice(0,4).map(m => `<code>${esc(m)}</code>`).join(' ')}${installed.length>4?' …':''}`
+        : 'No models installed yet.';
+      banner.innerHTML = `
+        <div>
+          <strong>Model <code>${esc(h.provider.default_model||'?')}</code> is not pulled.</strong>
+          ${installed.length ? 'I can auto-switch to one you already have, or pick one yourself.' :
+            'Run <code>ollama pull qwen2.5-coder:7b</code> in a terminal, then click Refresh.'}
+          <div style="margin-top:4px;font-size:12px;opacity:.85">${installedHint}</div>
+        </div>
+        <div class="mb-actions">
+          <button class="btn btn-primary btn-sm" onclick="openSettingsModal()">Pick a model</button>
+          <button class="btn btn-secondary btn-sm" onclick="refreshHealth()">Refresh</button>
+        </div>`;
+    } else if (h.last_auto_switch) {
+      banner.style.display = 'flex';
+      banner.className = 'model-banner warn';
+      const sw = h.last_auto_switch;
+      banner.innerHTML = `
+        <div>
+          <strong>Auto-switched model:</strong>
+          <code>${esc(sw.from||'?')}</code> → <code>${esc(sw.to||'?')}</code>
+          <div style="margin-top:2px;font-size:12px;opacity:.85">Reason: ${esc(sw.why||'configured model unavailable')}. Tip: click "Warm up" so the first chat turn doesn't time out.</div>
+        </div>
+        <div class="mb-actions">
+          <button class="btn btn-secondary btn-sm" id="warmupBtnBanner" onclick="warmUpModel()">Warm up</button>
+          <button class="btn btn-secondary btn-sm" onclick="dismissAutoSwitch()">Dismiss</button>
+          <button class="btn btn-primary btn-sm" onclick="openSettingsModal()">Change model</button>
+        </div>`;
+    } else {
+      banner.style.display = 'none';
+    }
+  } else {
+    pill.className = 'health-pill bad';
+    const why = (h.provider && h.provider.error) || h.error || 'unreachable';
+    txt.textContent = `LLM down: ${why}`;
+    tag.textContent = '';
+    banner.style.display = 'flex';
+    banner.className = 'model-banner';
+    banner.innerHTML = `
+      <div>
+        <strong>Ollama is unreachable</strong> — Pilot can't make tool calls.
+        <div style="margin-top:2px;font-size:12px;opacity:.85">${esc(why)}</div>
+      </div>
+      <div class="mb-actions">
+        <button class="btn btn-secondary btn-sm" onclick="refreshHealth()">Retry</button>
+      </div>`;
+  }
+}
+
+// "Dismiss the banner once" — the audit log stays in settings.json so a
+// future page reload still has the history; we just hide the banner
+// for THIS session.
+function dismissAutoSwitch(){
+  document.getElementById('modelBanner').style.display = 'none';
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Live recording status — polls /rec/state every 2 s while a recording is
+// running, and continues for one more cycle after it finishes so the
+// final summary lands in the UI before the card auto-hides. Independent
+// of the chat: the user sees progress even before the LLM replies.
+// ─────────────────────────────────────────────────────────────────────────
+let _recPollHandle = null;
+let _recHideAt     = 0;            // epoch ms; auto-hide success card
+let _recDismissed  = false;        // user clicked X — stop polling for now
+let _recLastStatus = null;         // last terminal status we already showed
+
+async function refreshRecording(){
+  // Cheap GET; backend is in-process.
+  const r = await get('/rec/state');
+  const card = document.getElementById('recCard');
+  if (!r || !r.ok) {
+    // Recorder unreachable — but never block the chat UI; keep the card
+    // hidden unless it was already visible (then surface the error).
+    if (card.style.display !== 'none' && !_recDismissed) {
+      card.className = 'rec-card bad';
+      card.innerHTML = `
+        <div class="rec-icon">!</div>
+        <div class="rec-body">
+          <div class="rec-title">Recorder probe failed</div>
+          <div class="rec-meta">${esc((r && r.error) || 'unreachable')}</div>
+        </div>`;
+    }
+    return;
+  }
+  const st       = (r && r.state) || {};
+  const running  = !!r.running;
+  const status   = (st.status || '').toLowerCase();
+  const runId    = st.run_id || '';
+  const harKB    = Math.round((st.har_size || 0) / 1024);
+  const reqs     = st.requests_captured || st.request_count
+                   || (Array.isArray(st.requests) ? st.requests.length : 0);
+
+  const isTerminal = ['finished','failed','cancelled'].includes(status);
+  const showRunning = running && !isTerminal;
+  const idle = !running && !isTerminal;        // never recorded yet
+
+  // If the user dismissed and nothing new happened, stay dismissed.
+  if (_recDismissed && status === _recLastStatus) {
+    return;
+  }
+  // A new run started OR a fresh terminal status appeared → un-dismiss.
+  if (status !== _recLastStatus) _recDismissed = false;
+
+  if (showRunning) {
+    card.style.display = 'flex';
+    card.className = 'rec-card running';
+    const stepText = st.current_step
+      ? ` · step ${esc(String(st.current_step))}${st.total_steps ? '/' + esc(String(st.total_steps)) : ''}`
+      : (status === 'converting' ? ' · converting HAR → Action.c' : '');
+    card.innerHTML = `
+      <div class="rec-icon">●</div>
+      <div class="rec-body">
+        <div class="rec-title">Recording in progress${stepText}</div>
+        <div class="rec-meta">
+          run <code>${esc(runId || '?')}</code> · status <strong>${esc(status || 'recording')}</strong>${reqs ? ' · <strong>' + reqs + '</strong> requests captured so far' : ''}
+        </div>
+      </div>
+      <div class="rec-actions">
+        <button class="btn btn-secondary btn-sm" onclick="cancelRecording()">⏹ Stop</button>
+      </div>`;
+    _recHideAt = 0;
+    _recLastStatus = status;
+  } else if (status === 'finished') {
+    card.style.display = 'flex';
+    card.className = 'rec-card ok';
+    const bits = [];
+    if (reqs)  bits.push(`<strong>${reqs}</strong> requests captured`);
+    if (harKB) bits.push(`HAR <strong>${harKB} KB</strong>`);
+    bits.push(`run <code>${esc(runId || '?')}</code>`);
+    // The success card auto-hides — but only if the user hasn't started
+    // hovering over it / clicking buttons. Cancel the auto-hide on hover.
+    card.innerHTML = `
+      <div class="rec-icon">✓</div>
+      <div class="rec-body">
+        <div class="rec-title">Recording completed successfully</div>
+        <div class="rec-meta">${bits.join(' · ')}. The bundle is ready in the LR Recorder workspace.</div>
+      </div>
+      <div class="rec-actions">
+        <a class="btn btn-secondary btn-sm" href="/tools/lr-recorder" target="_blank" rel="noopener" onclick="cancelRecAutoHide()" title="Open the LR Recorder to review the captured steps, HAR, and Action.c">📂 Open Recorder</a>
+        <button class="btn btn-primary btn-sm" onclick="sendRecordingToAgent()" title="Hand the recording to the LR Agent to correlate, build a scenario, validate, and execute">▶ Send to Agent</button>
+        <button class="btn btn-secondary btn-sm" onclick="dismissRecCard()">Dismiss</button>
+      </div>`;
+    // Cancel auto-hide if user hovers — they're reading.
+    card.onmouseenter = cancelRecAutoHide;
+    if (_recLastStatus !== 'finished') _recHideAt = Date.now() + 15000;
+    _recLastStatus = 'finished';
+  } else if (status === 'failed') {
+    card.style.display = 'flex';
+    card.className = 'rec-card bad';
+    const why = st.error || st.last_error || 'see recorder log for details';
+    const harSalvageable = st.har_available;
+    card.innerHTML = `
+      <div class="rec-icon">!</div>
+      <div class="rec-body">
+        <div class="rec-title">Recording failed</div>
+        <div class="rec-meta">run <code>${esc(runId || '?')}</code> · ${esc(why)}${harSalvageable ? ' · HAR is on disk — Open Recorder and click <em>Retry conversion</em> to salvage without re-recording.' : ''}</div>
+      </div>
+      <div class="rec-actions">
+        <a class="btn btn-secondary btn-sm" href="/tools/lr-recorder" target="_blank" rel="noopener" onclick="cancelRecAutoHide()">📂 Open Recorder</a>
+        <button class="btn btn-secondary btn-sm" onclick="dismissRecCard()">Dismiss</button>
+      </div>`;
+    card.onmouseenter = cancelRecAutoHide;
+    _recLastStatus = 'failed';
+  } else if (status === 'cancelled') {
+    card.style.display = 'flex';
+    card.className = 'rec-card warn';
+    card.innerHTML = `
+      <div class="rec-icon">⏸</div>
+      <div class="rec-body">
+        <div class="rec-title">Recording cancelled</div>
+        <div class="rec-meta">run <code>${esc(runId || '?')}</code></div>
+      </div>
+      <div class="rec-actions">
+        <a class="btn btn-secondary btn-sm" href="/tools/lr-recorder" target="_blank" rel="noopener" onclick="cancelRecAutoHide()">📂 Open Recorder</a>
+        <button class="btn btn-secondary btn-sm" onclick="dismissRecCard()">Dismiss</button>
+      </div>`;
+    card.onmouseenter = cancelRecAutoHide;
+    if (_recLastStatus !== 'cancelled') _recHideAt = Date.now() + 10000;
+    _recLastStatus = 'cancelled';
+  } else if (idle) {
+    // Nothing has run yet (or state cleared) — keep card hidden.
+    if (card.style.display !== 'none' && _recLastStatus && _recHideAt && Date.now() > _recHideAt) {
+      card.style.display = 'none';
+    }
+  }
+
+  // Auto-hide a successful card after the configured delay.
+  if (_recHideAt && Date.now() > _recHideAt && card.classList.contains('ok')) {
+    card.style.display = 'none';
+    _recHideAt = 0;
+  }
+}
+
+function dismissRecCard(){
+  document.getElementById('recCard').style.display = 'none';
+  _recDismissed = true;
+}
+
+function cancelRecAutoHide(){
+  // Stop the auto-hide timer when the user hovers the card or clicks
+  // a link — they're reading / acting and we shouldn't yank it.
+  _recHideAt = 0;
+}
+
+async function cancelRecording(){
+  if (!confirm('Stop the in-flight recording?')) return;
+  await post('/rec/cancel', {});
+  // Force a fast refresh so the user sees the cancel land.
+  setTimeout(refreshRecording, 400);
+}
+
+async function sendRecordingToAgent(){
+  // Endpoint blocks until the recorder zip is verified and imported
+  // into the agent workspace — usually 1–3 s. Show a quick progress
+  // state on the card so the user doesn't think the click was a no-op.
+  const card = document.getElementById('recCard');
+  const actions = card.querySelector('.rec-actions');
+  if (actions) {
+    actions.innerHTML = '<span class="spinner"></span>&nbsp;<span style="font-size:12px">Sending to LR Agent…</span>';
+  }
+  cancelRecAutoHide();
+  const r = await post('/rec/send_to_agent', {});
+  if (r && r.ok) {
+    renderHandedToAgentCard();
+  } else {
+    // Refusal (e.g. agent already running, bundle integrity check failed).
+    const why = (r && r.error) || 'unknown error';
+    card.className = 'rec-card bad';
+    card.innerHTML = `
+      <div class="rec-icon">!</div>
+      <div class="rec-body">
+        <div class="rec-title">Send-to-agent failed</div>
+        <div class="rec-meta">${esc(why)}${r && r.details ? ' · <code>' + esc(JSON.stringify(r.details).slice(0,160)) + '</code>' : ''}</div>
+      </div>
+      <div class="rec-actions">
+        <a class="btn btn-secondary btn-sm" href="/tools/lr-recorder" target="_blank" rel="noopener" onclick="cancelRecAutoHide()">📂 Open Recorder</a>
+        <button class="btn btn-secondary btn-sm" onclick="sendRecordingToAgent()">Retry</button>
+        <button class="btn btn-secondary btn-sm" onclick="dismissRecCard()">Dismiss</button>
+      </div>`;
+    card.onmouseenter = cancelRecAutoHide;
+  }
+}
+
+function renderHandedToAgentCard(){
+  // After the recording is owned by the agent, the natural next step
+  // is to run the full pipeline (enhance → scenario → validate →
+  // execute → report → verdict). One-click button kicks it off with
+  // the saved scenario settings; "Open Pipeline" lets the user tune
+  // vusers / duration / SLA first.
+  const card = document.getElementById('recCard');
+  card.className = 'rec-card ok';
+  card.innerHTML = `
+    <div class="rec-icon">→</div>
+    <div class="rec-body">
+      <div class="rec-title">Recording handed to LR Agent</div>
+      <div class="rec-meta">The agent now owns the script (<code>script_source = uploaded</code>). Run the full pipeline (enhance → scenario → validate → execute → report → verdict) using your saved scenario settings, or open the Pipeline tab first to tune vusers / duration.</div>
+    </div>
+    <div class="rec-actions">
+      <button class="btn btn-primary btn-sm" onclick="runFullPipeline()" title="Kick off the full 7-node pipeline with the saved scenario settings">▶ Run full pipeline</button>
+      <a class="btn btn-secondary btn-sm" href="/tools/lr-pipeline" target="_blank" rel="noopener" onclick="cancelRecAutoHide()">📊 Open Pipeline</a>
+      <button class="btn btn-secondary btn-sm" onclick="dismissRecCard()">Dismiss</button>
+    </div>`;
+  _recHideAt = Date.now() + 30000;       // generous: user is reading
+  card.onmouseenter = cancelRecAutoHide;
+  _recLastStatus = 'handed_to_agent';
+}
+
+async function runFullPipeline(){
+  // Calls /agent/start which kicks off the agent thread and returns
+  // immediately. We surface "started" state in the card and stop the
+  // recording-status poll loop from over-writing it (the recording is
+  // done; the pipeline is the new owner of progress).
+  const card = document.getElementById('recCard');
+  const actions = card.querySelector('.rec-actions');
+  if (actions) {
+    actions.innerHTML = '<span class="spinner"></span>&nbsp;<span style="font-size:12px">Starting full pipeline…</span>';
+  }
+  cancelRecAutoHide();
+  // Empty body → agent uses whatever's already in state.json (the
+  // user's last saved scenario / execution_mode etc).
+  const r = await post('/agent/start', {});
+  if (r && (r.ok || r.started)) {
+    card.className = 'rec-card ok';
+    const startedFrom = r.started_at_node || r.start_node || 'import_script';
+    card.innerHTML = `
+      <div class="rec-icon">⚡</div>
+      <div class="rec-body">
+        <div class="rec-title">Full pipeline started</div>
+        <div class="rec-meta">First node: <code>${esc(startedFrom)}</code>. Live progress is best viewed in the Pipeline tab — it shows per-node status, transactions, and the verdict when the run finishes. You can also ask Pilot in chat <em>"is the run done?"</em> any time.</div>
+      </div>
+      <div class="rec-actions">
+        <a class="btn btn-primary btn-sm" href="/tools/lr-pipeline" target="_blank" rel="noopener" onclick="cancelRecAutoHide()">📊 Open Pipeline (live progress)</a>
+        <button class="btn btn-secondary btn-sm" onclick="cancelPipelineFromBanner()">⏹ Cancel pipeline</button>
+        <button class="btn btn-secondary btn-sm" onclick="dismissRecCard()">Dismiss</button>
+      </div>`;
+    _recHideAt = 0;          // don't auto-hide — pipeline is running
+    card.onmouseenter = cancelRecAutoHide;
+    _recLastStatus = 'pipeline_running';
+    // Suspend the rec-state poller — the recording is done and we
+    // don't want the next /rec/state read to overwrite this card.
+    if (_recPollHandle) { clearInterval(_recPollHandle); _recPollHandle = null; }
+  } else {
+    // 409 "agent already running" or similar. Surface and offer Retry.
+    const why = (r && r.error) || 'unknown error';
+    card.className = 'rec-card bad';
+    card.innerHTML = `
+      <div class="rec-icon">!</div>
+      <div class="rec-body">
+        <div class="rec-title">Could not start the pipeline</div>
+        <div class="rec-meta">${esc(why)}${/already/i.test(why) ? ' — open the Pipeline tab to see what\'s currently running, or cancel it first.' : ''}</div>
+      </div>
+      <div class="rec-actions">
+        <a class="btn btn-secondary btn-sm" href="/tools/lr-pipeline" target="_blank" rel="noopener" onclick="cancelRecAutoHide()">📊 Open Pipeline</a>
+        <button class="btn btn-secondary btn-sm" onclick="renderHandedToAgentCard()">Back</button>
+        <button class="btn btn-secondary btn-sm" onclick="dismissRecCard()">Dismiss</button>
+      </div>`;
+    card.onmouseenter = cancelRecAutoHide;
+  }
+}
+
+async function cancelPipelineFromBanner(){
+  if (!confirm('Cancel the running LR Agent pipeline? Any in-flight Wlrun / mdrv processes will be stopped.')) return;
+  const r = await post('/agent/cancel', {});
+  const card = document.getElementById('recCard');
+  card.className = 'rec-card warn';
+  card.innerHTML = `
+    <div class="rec-icon">⏸</div>
+    <div class="rec-body">
+      <div class="rec-title">Cancel signal sent</div>
+      <div class="rec-meta">${r && r.ok ? 'The agent is winding down cooperatively. Open the Pipeline tab to confirm it stopped.' : esc((r && r.error) || 'cancel failed — check the Pipeline tab')}</div>
+    </div>
+    <div class="rec-actions">
+      <a class="btn btn-secondary btn-sm" href="/tools/lr-pipeline" target="_blank" rel="noopener" onclick="cancelRecAutoHide()">📊 Open Pipeline</a>
+      <button class="btn btn-secondary btn-sm" onclick="dismissRecCard()">Dismiss</button>
+    </div>`;
+  _recHideAt = Date.now() + 15000;
+  card.onmouseenter = cancelRecAutoHide;
+}
+
+function startRecordingPoll(){
+  if (_recPollHandle) return;
+  _recPollHandle = setInterval(refreshRecording, 2000);
+  refreshRecording();
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Warmup — pre-load the model so the first /api/chat doesn't time out
+// ─────────────────────────────────────────────────────────────────────────
+let _warmingUp = false;
+async function warmUpModel(){
+  if (_warmingUp) return;
+  _warmingUp = true;
+  const btns = [document.getElementById('warmupBtn'),
+                document.getElementById('warmupBtnBanner')].filter(Boolean);
+  const origLabels = btns.map(b => b.textContent);
+  btns.forEach(b => { b.disabled = true; b.textContent = '⏳ Warming…'; });
+  // Show progress in the banner so the user sees something is happening,
+  // even when the visible button is on the topbar.
+  const banner = document.getElementById('modelBanner');
+  const origDisplay = banner.style.display, origHTML = banner.innerHTML, origClass = banner.className;
+  banner.style.display = 'flex';
+  banner.className = 'model-banner warn';
+  banner.innerHTML = `<div><span class="spinner"></span> &nbsp; Loading the model into Ollama's VRAM — first warm-up can take 30–60 s on a fresh daemon. Subsequent chat turns will be fast.</div>`;
+
+  const t0 = performance.now();
+  const r = await post('/pilot/warmup', {});
+  const dt = ((performance.now() - t0) / 1000).toFixed(1);
+
+  btns.forEach((b, i) => { b.disabled = false; b.textContent = origLabels[i]; });
+  _warmingUp = false;
+
+  if (r && r.ok) {
+    banner.className = 'model-banner ok';
+    banner.innerHTML = `<div><strong>Model ready</strong> — loaded <code>${esc(r.model||'')}</code> in ${dt}s. Pinned for ~10 min. Send your message now.</div>
+                        <div class="mb-actions"><button class="btn btn-secondary btn-sm" onclick="dismissAutoSwitch()">Dismiss</button></div>`;
+    // Auto-hide after a few seconds so it doesn't stick around.
+    setTimeout(() => { if (banner.classList.contains('ok')) banner.style.display = 'none'; }, 6000);
+  } else {
+    banner.className = 'model-banner';
+    const why = (r && r.error) || 'unknown error';
+    banner.innerHTML = `<div><strong>Warm-up failed</strong> after ${dt}s: ${esc(why)}</div>
+                        <div class="mb-actions"><button class="btn btn-secondary btn-sm" onclick="warmUpModel()">Retry</button>
+                                                <button class="btn btn-secondary btn-sm" onclick="openSettingsModal()">Settings</button></div>`;
+  }
+  // Refresh health so the model_loaded flag flips.
+  refreshHealth();
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Settings modal
+// ─────────────────────────────────────────────────────────────────────────
+// Cache of the local-Ollama model list for the current dialog session.
+// Populated lazily on first need — i.e. either:
+//   * dialog opens in Ollama mode (we fetch immediately), OR
+//   * user toggles the provider picker FROM cloud TO Ollama mid-dialog.
+// Cleared when the dialog closes so a re-open starts fresh.
+let _localModelsCache = null;
+
+async function openSettingsModal(){
+  const modal = document.getElementById('settingsModal');
+  modal.style.display = 'flex';
+  document.getElementById('settingsStatus').textContent = 'Loading…';
+  _localModelsCache = null;
+
+  // ── Cheap local fetches first ────────────────────────────────────
+  // Settings + personas are LOCAL reads (the server reads
+  // state/settings.json from disk). They always succeed quickly.
+  // The Ollama models fetch — by contrast — hits :11434 which
+  // doesn't exist on a recipient using Cloud BYOK and waits ~5s
+  // for a connection-refused before returning an error. That
+  // produced a flicker + slow open every time the user reopened
+  // settings on a cloud-only machine.
+  //
+  // Fix: read settings + personas first; only fetch /pilot/models
+  // when the active provider is "ollama" (or when the user toggles
+  // to Ollama mid-dialog — see onProviderPickerChange).
+  const [settings, personasResp] = await Promise.all([
+    get('/pilot/settings'),
+    get('/pilot/personas'),
+  ]);
+  const s = (settings && settings.settings) || {};
+  const provNow = (s.provider || 'ollama').toLowerCase();
+
+  // ── Conditionally fetch the Ollama model list ───────────────────
+  // Only when we actually need to render the local-Ollama picker.
+  // Cloud mode renders the picker as hidden via
+  // applyProviderVisibility() so the slow Ollama probe is wasted.
+  let models = null;
+  if (provNow !== 'openai') {
+    models = await get('/pilot/models');
+    _localModelsCache = models;
+  }
+  await _renderLocalModelPicker(models, settings);
+  document.getElementById('settingsHost').value           = s.host || '';
+  document.getElementById('settingsMaxTurns').value       = s.max_turns ?? 8;
+  document.getElementById('settingsTurnTimeout').value    = s.turn_timeout_sec ?? 240;
+  document.getElementById('settingsStallTimeout').value   = s.stall_timeout_sec ?? 120;
+  document.getElementById('settingsRequireConfirm').checked = s.require_confirm_for_writes !== false;
+
+  // ── Provider + cloud BYOK fields ──────────────────────────────────
+  // Show the right subset of inputs based on the saved provider.
+  // We never round-trip the cleartext key — only a presence flag and a
+  // 4-char hint — so when the user re-opens settings the password field
+  // appears blank with a placeholder showing the hint. Pasting a new
+  // value overwrites; leaving it blank keeps the saved key intact
+  // (the server treats only an empty STRING as "clear", and we don't
+  // send the field unless the user actually typed in it).
+  const provSel = document.getElementById('settingsProviderPicker');
+  const curProv = (s.provider || 'ollama').toLowerCase();
+  if (provSel) provSel.value = (curProv === 'openai') ? 'openai' : 'ollama';
+  const cloudModelEl = document.getElementById('settingsCloudModel');
+  const apiBaseEl    = document.getElementById('settingsApiBase');
+  const apiKeyEl     = document.getElementById('settingsApiKey');
+  if (cloudModelEl) cloudModelEl.value = s.cloud_model || 'gpt-4o-mini';
+  if (apiBaseEl)    apiBaseEl.value    = s.api_base    || 'https://api.openai.com/v1';
+  if (apiKeyEl) {
+    // CRITICAL: do NOT pre-fill — we never send the cleartext key
+    // back to the browser. The placeholder shows whether a key is
+    // configured (last 4 chars) so the user can recognise their
+    // own key without revealing it.
+    apiKeyEl.value = '';
+    apiKeyEl.placeholder = s.api_key_set
+      ? `(saved · ends in …${s.api_key_hint || '???'})`
+      : 'sk-… or paste your provider key';
+  }
+  // Show / hide cloud-only fields based on current provider selection.
+  applyProviderVisibility();
+
+  // ── Persona dropdown ─────────────────────────────────────────────
+  // The personas endpoint returns metadata (key + label + 1-line
+  // description). The full prompt text never leaves the server, so
+  // we render the description below the picker as a hint instead of
+  // exposing the prompt content to the browser.
+  const personaSel  = document.getElementById('settingsPersonaPicker');
+  const personaHint = document.getElementById('settingsPersonaHint');
+  const personasArr = (personasResp && personasResp.personas) || [];
+  if (personasArr.length) {
+    personaSel.innerHTML = personasArr.map(p =>
+      `<option value="${esc(p.key)}" data-desc="${esc(p.description||'')}">${esc(p.label||p.key)}</option>`
+    ).join('');
+    const cur = (s.persona) || (personasResp && personasResp.current) || (personasResp && personasResp.default) || personasArr[0].key;
+    personaSel.value = cur;
+    personaSel.disabled = false;
+  } else {
+    personaSel.innerHTML = `<option value="">(none available)</option>`;
+    personaSel.disabled = true;
+  }
+  // Show the description for whatever's selected so the user can see
+  // what they're picking before they save.
+  refreshPersonaHint();
+
+  document.getElementById('settingsStatus').textContent   = '';
+}
+function refreshPersonaHint(){
+  const sel  = document.getElementById('settingsPersonaPicker');
+  const hint = document.getElementById('settingsPersonaHint');
+  if (!sel || !hint) return;
+  const opt  = sel.options[sel.selectedIndex];
+  const desc = opt ? opt.getAttribute('data-desc') : '';
+  // Append the description to the static guardrails note so both
+  // pieces of context are visible — what THIS persona does, plus the
+  // reminder that the safety rules are not configurable.
+  const guardrail = 'Smoke-first / SLA / confirmation guardrails apply regardless of persona.';
+  hint.textContent = (desc ? desc + '   ·   ' : '') + guardrail;
+}
+function closeSettingsModal(){
+  document.getElementById('settingsModal').style.display = 'none';
+  // Forget the cache so a future open in cloud mode doesn't keep a
+  // stale "no Ollama" list around — and so the next Ollama-mode open
+  // refetches in case the user pulled new models in the meantime.
+  _localModelsCache = null;
+}
+function onSettingsBackdropClick(ev){ closeSettingsModal(); }
+function onModelPickerChange(){ document.getElementById('settingsStatus').textContent = ''; }
+function onPersonaPickerChange(){ refreshPersonaHint(); document.getElementById('settingsStatus').textContent = ''; }
+
+// Render the Ollama model picker + hint from a /pilot/models response.
+// Extracted from openSettingsModal() so we can call it on demand when
+// the user toggles provider FROM cloud TO Ollama mid-dialog (and we
+// haven't fetched the model list yet for this dialog session).
+async function _renderLocalModelPicker(models, settings){
+  const sel  = document.getElementById('settingsModelPicker');
+  const hint = document.getElementById('settingsModelHint');
+  if (!sel || !hint) return;
+
+  if (!models) {
+    // Cloud mode opened the dialog and we deliberately skipped the
+    // /pilot/models fetch. Render a neutral state so toggling back
+    // to local Ollama prompts the user to refresh rather than
+    // showing a confusing "(can't reach Ollama)" placeholder.
+    sel.innerHTML = `<option value="">(switch to Ollama and click Refresh)</option>`;
+    sel.disabled = true;
+    hint.innerHTML = `Cloud mode active. Switch the AI provider to "Local Ollama" to enable this picker.`;
+    return;
+  }
+  if (!models.ok && !models.installed_models) {
+    sel.innerHTML = `<option value="">(can't reach Ollama)</option>`;
+    sel.disabled = true;
+    hint.innerHTML = `<span style="color:var(--err-fg)">Ollama provider unreachable: ${esc(models.provider_error || 'connection refused')}. Start the daemon with <code>ollama serve</code> and click Refresh, or switch the AI provider to <strong>Cloud (OpenAI-compatible)</strong> above and paste an API key.</span>`;
+    document.getElementById('settingsHost').value = models.host || '';
+    return;
+  }
+  const installed = models.installed_models || [];
+  if (!installed.length) {
+    sel.innerHTML = `<option value="">(no models installed)</option>`;
+    sel.disabled = true;
+    hint.innerHTML = `Pilot needs at least one tool-calling model. Recommended (run in a terminal): <code>ollama pull qwen2.5-coder:7b</code> (~5 GB, fast) or <code>ollama pull llama3.1:8b</code> (~5 GB, good tool calls). Then re-open this dialog.`;
+    return;
+  }
+  sel.disabled = false;
+  sel.innerHTML = installed.map(m =>
+    `<option value="${esc(m)}">${esc(m)}</option>`
+  ).join('');
+  const current = models.current_model || (settings && settings.settings && settings.settings.model) || '';
+  if (current && installed.includes(current)) sel.value = current;
+  else if (models.suggested_model) sel.value = models.suggested_model;
+  const lines = [];
+  if (models.current_installed === false) {
+    lines.push(`<span style="color:var(--err-fg)">Configured <code>${esc(current)}</code> is not pulled. Suggested fallback: <code>${esc(models.suggested_model||'?')}</code></span>`);
+  }
+  lines.push(`Found <strong>${installed.length}</strong> model${installed.length===1?'':'s'} installed in Ollama.`);
+  if (installed.length === 1) {
+    lines.push(`Want more options? Run <code>ollama pull qwen2.5:7b</code> or any other tool-calling model in a terminal, then re-open this dialog.`);
+  } else {
+    lines.push(`Smaller models (7B class) are faster; larger ones reason better. All listed models support tool-calling.`);
+  }
+  hint.innerHTML = lines.join('<br>');
+}
+
+// Provider switcher — toggles the cloud-only fields and Ollama-only
+// fields so the dialog only ever shows the inputs that matter for the
+// currently-selected provider.
+function applyProviderVisibility(){
+  const provSel = document.getElementById('settingsProviderPicker');
+  const isCloud = provSel && provSel.value === 'openai';
+  // Cloud-only rows (api base / api key / cloud model).
+  for (const id of ['settingsApiKeyRow', 'settingsApiBaseRow', 'settingsCloudModelRow']) {
+    const el = document.getElementById(id);
+    if (el) el.style.display = isCloud ? '' : 'none';
+  }
+  // Ollama-only: the model picker (populated from /pilot/models) and
+  // the read-only host display. In cloud mode these aren't used so
+  // hiding them avoids "but my Ollama isn't running" confusion.
+  const localModelRow = document.getElementById('settingsModelPicker');
+  if (localModelRow && localModelRow.parentElement) {
+    localModelRow.parentElement.style.display = isCloud ? 'none' : '';
+  }
+  const hostRow = document.getElementById('settingsHostRow');
+  if (hostRow) hostRow.style.display = isCloud ? 'none' : '';
+}
+
+async function onProviderPickerChange(){
+  document.getElementById('settingsStatus').textContent = '';
+  applyProviderVisibility();
+  // Lazy-fetch on first switch TO Ollama mid-dialog. The dialog opens
+  // in cloud mode skipped the /pilot/models call entirely (avoids the
+  // 5s Ollama-not-running timeout); now that the user wants the
+  // local picker, fetch it on demand.
+  const provSel = document.getElementById('settingsProviderPicker');
+  const isOllama = provSel && provSel.value === 'ollama';
+  if (isOllama && _localModelsCache === null) {
+    document.getElementById('settingsStatus').textContent = 'Loading Ollama models…';
+    _localModelsCache = await get('/pilot/models');
+    // Settings was already loaded at dialog-open; pass the same
+    // shape the renderer expects.
+    const settings = await get('/pilot/settings');
+    await _renderLocalModelPicker(_localModelsCache, settings);
+    document.getElementById('settingsStatus').textContent = '';
+  }
+}
+
+async function saveSettings(){
+  const status = document.getElementById('settingsStatus');
+  status.textContent = 'Saving…';
+  const personaSel = document.getElementById('settingsPersonaPicker');
+  const provSel    = document.getElementById('settingsProviderPicker');
+  const provider   = (provSel && provSel.value) || 'ollama';
+  const body = {
+    provider:  provider,
+    max_turns: parseInt(document.getElementById('settingsMaxTurns').value, 10) || 8,
+    turn_timeout_sec:  parseInt(document.getElementById('settingsTurnTimeout').value, 10)  || 240,
+    stall_timeout_sec: parseInt(document.getElementById('settingsStallTimeout').value, 10) || 120,
+    require_confirm_for_writes: document.getElementById('settingsRequireConfirm').checked,
+  };
+  if (personaSel && personaSel.value) body.persona = personaSel.value;
+
+  if (provider === 'openai') {
+    // Cloud branch
+    // ────────────
+    // ``api_key`` semantics: only forward the field if the user
+    // actually typed something. An empty string is what the server
+    // treats as "clear my saved key" — which would be the wrong
+    // outcome when the user opens settings, edits ONLY the model,
+    // and clicks Save (the password field is intentionally blank
+    // since we never round-trip the secret).
+    const cloudModel = document.getElementById('settingsCloudModel').value.trim();
+    const apiBase    = document.getElementById('settingsApiBase').value.trim();
+    const apiKeyTyped = document.getElementById('settingsApiKey').value;
+    if (cloudModel) body.cloud_model = cloudModel;
+    if (apiBase)    body.api_base    = apiBase;
+    if (apiKeyTyped) body.api_key    = apiKeyTyped;   // only on actual edit
+  } else {
+    // Local Ollama branch — keep the prior model-picker behaviour.
+    const localModel = document.getElementById('settingsModelPicker').value || null;
+    body.model = localModel;
+    if (!body.model) { status.textContent = 'Pick a model first.'; return; }
+  }
+
+  const r = await post('/pilot/settings', body);
+  if (!r.ok) { status.textContent = 'Save failed: ' + (r.error || 'unknown'); return; }
+  status.textContent = 'Saved.';
+  await refreshHealth();
+  setTimeout(closeSettingsModal, 600);
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Sessions sidebar
+// ─────────────────────────────────────────────────────────────────────────
+async function refreshSessions(){
+  const r = await get('/pilot/sessions?limit=40');
+  const list = document.getElementById('sessionsList');
+  if (!r.ok) { list.innerHTML = '<div style="padding:8px;color:var(--text-muted);font-size:12px">Could not load sessions.</div>'; return; }
+  const items = r.sessions || [];
+  if (!items.length) { list.innerHTML = '<div style="padding:8px;color:var(--text-muted);font-size:12px">No sessions yet.</div>'; return; }
+  list.innerHTML = items.map(s => `
+    <div class="session-item ${s.session_id===currentSessionId?'active':''}" onclick="openSession('${esc(s.session_id)}')">
+      <div class="session-goal" title="${esc(s.goal)}">${esc(s.goal || '(no goal)')}</div>
+      <div class="session-meta">
+        <span class="session-status ${esc(s.status||'')}">${esc(s.status||'?')}</span>
+        <span>${s.turns_used||0}t · ${s.tool_calls||0}🛠</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Convo render
+// ─────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────
+// Pending-confirmation card — shown when the LLM proposes a mutating
+// skill and the planner parked it waiting for the user's approval.
+// We render the arguments as a labelled list (not a raw JSON string)
+// so the load shape is readable at a glance: "vusers 25 · duration 600 s
+// · ramp_up 60 s · execution_mode headless". When the LLM forgets to
+// supply parameters and proposes the call with {}, the banner makes
+// THAT visible too — the user shouldn't have to guess what defaults
+// will run.
+// ─────────────────────────────────────────────────────────────────────────
+const _SCENARIO_KEY_LABELS = {
+  vusers:           'Virtual users',
+  ramp_up_sec:      'Ramp-up (s)',
+  duration_sec:     'Duration (s)',
+  ramp_down_sec:    'Ramp-down (s)',
+  pacing_sec:       'Pacing (s)',
+  iterations:       'Iterations',
+  think_time_mode:  'Think-time',
+  scenario_name:    'Scenario name',
+  load_generator:   'Load generator',
+  execution_mode:   'Execution mode',
+  apply_mode:       'Apply mode',
+  script_source:    'Script source',
+  log_level:        'Log level',
+  base_url:         'Base URL',
+  goto_url:         'Start URL',
+  pid:              'PID',
+  name:             'Library name',
+  description:      'Description',
+  start_from:       'Start from node',
+  stop_after:       'Stop after node',
+  timeout_sec:      'Timeout (s)',
+};
+
+function _formatPendingArgs(args){
+  if (args === null || args === undefined) return '';
+  if (typeof args !== 'object') return String(args);
+  const keys = Object.keys(args);
+  if (!keys.length) return '';
+
+  // For the recording's keyword-DSL flow, render the steps as a code
+  // block (multi-line) so the user can read the actual verbs.
+  if (typeof args.steps === 'string' && args.steps.includes('\n')) {
+    let out = `<div class="pending-arg-row"><span class="pending-arg-key">Steps</span><pre class="pending-arg-pre">${esc(args.steps)}</pre></div>`;
+    for (const k of keys) {
+      if (k === 'steps') continue;
+      out += _renderArgRow(k, args[k]);
+    }
+    return out;
+  }
+
+  let out = '';
+  // Surface the most important scenario fields first if present, in a
+  // canonical order so the banner reads naturally.
+  const order = ['execution_mode','vusers','ramp_up_sec','duration_sec',
+                 'ramp_down_sec','pacing_sec','iterations','think_time_mode',
+                 'scenario_name','load_generator','apply_mode','script_source',
+                 'base_url','goto_url','extra_dsl','steps',
+                 'name','description','pid','timeout_sec',
+                 'start_from','stop_after','log_level'];
+  const seen = new Set();
+  for (const k of order) {
+    if (k in args) { out += _renderArgRow(k, args[k]); seen.add(k); }
+  }
+  for (const k of keys) {
+    if (!seen.has(k)) out += _renderArgRow(k, args[k]);
+  }
+  return out;
+}
+
+function _renderArgRow(key, val){
+  const label = _SCENARIO_KEY_LABELS[key] || key;
+  let display;
+  if (val === null || val === undefined) {
+    display = '<em class="pending-arg-null">(not set)</em>';
+  } else if (typeof val === 'object') {
+    if (Array.isArray(val)) {
+      display = `<code>${esc(JSON.stringify(val))}</code>`;
+    } else {
+      // Nested object (e.g. scenario={...}, sla={...}) — flatten one level.
+      const inner = Object.entries(val)
+        .map(([k,v]) => `<span class="pending-arg-chip"><b>${esc(k)}</b> ${esc(String(v))}</span>`)
+        .join('');
+      display = inner || '<em class="pending-arg-null">(empty)</em>';
+    }
+  } else {
+    display = `<code>${esc(String(val))}</code>`;
+  }
+  return `<div class="pending-arg-row"><span class="pending-arg-key">${esc(label)}</span><span class="pending-arg-val">${display}</span></div>`;
+}
+
+function renderPendingCard(p){
+  const argsBlock = _formatPendingArgs(p.arguments);
+  const scenarioCallNames = ['run_full_pipeline','build_scenario','run_execute'];
+  const isScenarioCall    = scenarioCallNames.includes(p.name);
+  let warnEmpty = '';
+  if (!argsBlock) {
+    if (isScenarioCall) {
+      warnEmpty = `
+        <div class="pending-warn">
+          <strong>⚠ No parameters provided.</strong>
+          The pipeline will use whatever scenario settings are saved in
+          <code>state.json</code> (vusers / ramp / duration / pacing).
+          You can:
+          <ul>
+            <li>Reply with overrides — e.g. <em>"use 25 vusers, 10 minutes duration"</em> — and the agent will re-propose with explicit values.</li>
+            <li>Or click <a href="/tools/lr-pipeline" target="_blank" rel="noopener">📊 Open Pipeline</a> to view/edit current settings before approving.</li>
+            <li>Or approve to run with the saved defaults as-is.</li>
+          </ul>
+        </div>`;
+    } else {
+      warnEmpty = `<div style="font-size:12px;color:var(--text-muted);margin-top:6px">No parameters required.</div>`;
+    }
+  }
+  const card = `
+    <div class="pending-card">
+      <h3>⚠ Confirmation required</h3>
+      <div>The agent wants to run a mutating skill: <code>${esc(p.name)}</code></div>
+      <div id="pendingScriptHint" class="pending-script-hint" style="display:none"></div>
+      ${argsBlock ? `<div class="pending-args">${argsBlock}</div>` : warnEmpty}
+      <div class="pending-actions">
+        <button class="btn btn-primary" onclick="confirmCall('${esc(p.call_id)}')">✅ Approve &amp; run</button>
+        <button class="btn btn-danger"  onclick="cancelSession()">✗ Cancel session</button>
+      </div>
+    </div>`;
+  // Asynchronously decorate the card with the script identity for
+  // pipeline-shaped calls. We don't block rendering on this — the
+  // banner is useful even without it; the chip just appears a moment
+  // later once /agent/state responds.
+  if (isScenarioCall || p.name === 'run_validate' || p.name === 'run_report') {
+    setTimeout(() => _populateScriptHint(p.name), 0);
+  }
+  return card;
+}
+
+async function _populateScriptHint(skillName){
+  const el = document.getElementById('pendingScriptHint');
+  if (!el) return;
+  // Pull the agent's inputs to identify which script will run.
+  let r;
+  try {
+    r = await fetch('/agent/state').then(x => x.json());
+  } catch (_) {
+    return;     // Silent — the banner is still useful without the chip.
+  }
+  if (!r || !r.ok) return;
+  const inputs = (r.state && r.state.inputs) || {};
+  const src    = (inputs.script_source || '').toLowerCase();
+  if (!src) {
+    el.style.display = 'block';
+    el.className = 'pending-script-hint warn';
+    el.innerHTML = `<strong>⚠ No script imported yet.</strong> The agent has nothing to run. Record a flow first (Pilot can do this), or use the "Use last correlated" button on the LR Pipeline page.`;
+    return;
+  }
+  let label, detail;
+  if (src === 'uploaded' || src === 'upload') {
+    const name = inputs.uploaded_script_name || '(no name)';
+    const fc   = inputs.uploaded_script_file_count;
+    const sz   = inputs.uploaded_script_size_bytes;
+    label = 'Uploaded bundle';
+    detail = `<code>${esc(String(name))}</code>${fc ? ' · ' + fc + ' files' : ''}${sz ? ' · ' + Math.round(sz/1024) + ' KB' : ''}`;
+  } else if (src === 'recorded') {
+    label  = 'Most recent recording';
+    detail = 'from the LR Recorder workspace';
+  } else if (src === 'last_correlated') {
+    label  = 'Last correlated export';
+    detail = 'from the Correlator tool';
+  } else {
+    label = 'Script source: ' + esc(src);
+    detail = '';
+  }
+  el.style.display = 'block';
+  el.className = 'pending-script-hint';
+  el.innerHTML = `
+    <span class="pending-script-icon">📜</span>
+    <span class="pending-script-body">
+      <strong>${skillName === 'run_full_pipeline' ? 'Will run against' : 'Script'}:</strong>
+      ${esc(label)}${detail ? ' · ' + detail : ''}
+    </span>`;
+}
+
+function renderEmpty(){
+  document.getElementById('convo').innerHTML = `
+    <div class="empty-state">
+      <h2>Ask the Pilot anything — or have it run something for you</h2>
+      <p>The agent can read pipeline state, record a flow, build a scenario, validate, execute, and analyse — all via tool calls (you'll see each one). Every action that changes state pauses for your approval first.</p>
+      <div class="suggestions">
+        <div class="suggest-card" onclick="useSuggestion(this)">Record https://www.example.com — single page recording.</div>
+        <div class="suggest-card" onclick="useSuggestion(this)">Record a flow on https://shop.example.com: click "Login", fill username with demo, fill password with demo123, then press Enter.</div>
+        <div class="suggest-card" onclick="useSuggestion(this)">Run the full pipeline end-to-end with 10 vusers for 120 seconds, headless mode.</div>
+        <div class="suggest-card" onclick="useSuggestion(this)">Did the last run pass? Show the verdict and any SLA breaches.</div>
+        <div class="suggest-card" onclick="useSuggestion(this)">Are any LR processes still running? Kill anything stuck.</div>
+        <div class="suggest-card" onclick="useSuggestion(this)">Build a scenario at 25 vusers / 5 min ramp / 10 min duration, then validate it.</div>
+      </div>
+    </div>`;
+}
+
+function renderConversation(sess){
+  const convo = document.getElementById('convo');
+  if (!sess || !(sess.messages || []).length) { renderEmpty(); return; }
+  // Index tool results by call_id so we can attach them under each tool call.
+  const toolResultsById = {};
+  for (const tc of sess.tool_calls || []) {
+    toolResultsById[tc.call_id] = tc;
+  }
+  let html = '';
+  for (const m of sess.messages || []) {
+    if (m.role === 'system') continue;
+    if (m.role === 'user') {
+      html += msgRow('user', '🙂', esc(m.content || ''));
+    } else if (m.role === 'assistant') {
+      if (m.content) {
+        html += msgRow('assistant', '🧭', esc(m.content));
+      }
+      for (const tc of m.tool_calls || []) {
+        const rec = toolResultsById[tc.call_id];
+        const ok = rec ? rec.ok : null;
+        const args = JSON.stringify(tc.arguments || {}, null, 2);
+        const result = rec ? JSON.stringify(rec.result, null, 2) : '(awaiting confirmation or in flight)';
+        html += `
+          <div class="toolcall-card">
+            <div class="toolcall-head">
+              <span>🛠 tool call</span>
+              <span class="toolcall-name">${esc(tc.name)}</span>
+              <span class="toolcall-status ${ok===true?'ok':ok===false?'err':''}">
+                ${ok===true?'ok':ok===false?'fail':'…'}
+              </span>
+            </div>
+            <details>
+              <summary style="font-size:11px;color:var(--text-muted);cursor:pointer;margin-top:4px">arguments</summary>
+              <div class="toolcall-args">${esc(args)}</div>
+            </details>
+            <details ${ok===false?'open':''}>
+              <summary style="font-size:11px;color:var(--text-muted);cursor:pointer;margin-top:4px">result${rec?` (${rec.elapsed_ms||0}ms)`:''}</summary>
+              <div class="toolcall-result">${esc(result)}</div>
+            </details>
+          </div>`;
+      }
+    } else if (m.role === 'tool') {
+      // Already rendered under its tool call card above.
+      continue;
+    }
+  }
+  // Pending confirmation banner
+  if (sess.status === 'pending_confirmation' && sess.pending) {
+    const p = sess.pending;
+    html += renderPendingCard(p);
+  }
+  if (sess.status === 'running') {
+    // If the planner has streamed any tokens for the in-flight turn,
+    // render them live so the user sees the model "typing" instead of
+    // a static spinner. Falls back to the spinner-only state until the
+    // first chunk arrives.
+    const partial = sess.partial_assistant;
+    if (partial && partial.text) {
+      html += `<div class="msg-row"><div class="msg-avatar assistant">🧭</div><div class="msg-bubble" style="opacity:.85"><span class="spinner"></span> <em style="color:var(--text-muted);font-size:11px">streaming…</em><div style="margin-top:4px;white-space:pre-wrap">${esc(partial.text)}<span class="cursor-blink">▍</span></div></div></div>`;
+    } else {
+      html += `<div class="msg-row"><div class="msg-avatar assistant">🧭</div><div class="msg-bubble"><span class="spinner"></span> thinking…</div></div>`;
+    }
+  }
+  convo.innerHTML = html;
+  convo.scrollTop = convo.scrollHeight;
+}
+
+function msgRow(kind, avatar, body){
+  return `<div class="msg-row"><div class="msg-avatar ${kind}">${avatar}</div><div class="msg-bubble ${kind}">${body}</div></div>`;
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Session actions
+// ─────────────────────────────────────────────────────────────────────────
+function newChat(){
+  currentSessionId = null;
+  currentSession   = null;
+  document.getElementById('topSub').textContent = '— ask about your pipeline state';
+  document.getElementById('cancelBtn').style.display = 'none';
+  renderEmpty();
+  refreshSessions();
+  document.getElementById('goalInput').focus();
+}
+function useSuggestion(el){
+  document.getElementById('goalInput').value = el.textContent.trim();
+  document.getElementById('goalInput').focus();
+}
+async function openSession(sid){
+  currentSessionId = sid;
+  const r = await get('/pilot/session/' + encodeURIComponent(sid));
+  if (!r.ok) { alert(r.error || 'Could not load session'); return; }
+  currentSession = r.session;
+  document.getElementById('topSub').textContent = '— ' + (currentSession.goal || '(no goal)').slice(0, 80);
+  document.getElementById('cancelBtn').style.display = currentSession.status === 'running' ? '' : 'none';
+  renderConversation(currentSession);
+  refreshSessions();
+  startPollingIfRunning();
+}
+
+function onComposerKey(ev){
+  if (ev.key === 'Enter' && !ev.shiftKey) {
+    ev.preventDefault();
+    sendMessage();
+  }
+}
+
+async function sendMessage(){
+  const ta = document.getElementById('goalInput');
+  const goal = ta.value.trim();
+  if (!goal || sending) return;
+  sending = true;
+  document.getElementById('sendBtn').disabled = true;
+
+  // Clear the composer NOW (before awaiting the LLM round-trip) so the
+  // user can immediately see their message moved into the chat — the
+  // textarea sitting full while "thinking…" spins is confusing. We
+  // keep the textarea enabled but show the placeholder so it's
+  // obvious the slot is ready for the next message.
+  ta.value = '';
+  ta.style.height = '';            // reset auto-grown height if any
+  // Reset undo history so Ctrl-Z can't bring the text back partway.
+  // (Best-effort — supported in Chromium / WebKit; harmless elsewhere.)
+  try { ta.setRangeText('', 0, 0, 'end'); } catch (_) {}
+
+  // Optimistic render of the user message + spinner
+  if (!currentSession) {
+    currentSession = { messages: [], tool_calls: [], status: 'running' };
+  }
+  currentSession.messages = currentSession.messages || [];
+  currentSession.messages.push({ role: 'user', content: goal });
+  currentSession.status = 'running';
+  renderConversation(currentSession);
+
+  const body = { goal };
+  if (currentSessionId) body.session_id = currentSessionId;
+
+  let r;
+  try {
+    r = await post('/pilot/chat', body);
+  } finally {
+    document.getElementById('sendBtn').disabled = false;
+    sending = false;
+  }
+  if ((!r || !r.ok) && !(r && r.session)) {
+    // Surface the error and put the user's text back so they can edit
+    // and retry without re-typing. (We only restore if the textarea
+    // is still empty — if they already started typing the next
+    // message, don't clobber it.)
+    if (!ta.value) ta.value = goal;
+    alert((r && r.error) || 'Chat failed');
+    return;
+  }
+  currentSession   = r.session;
+  currentSessionId = r.session.session_id;
+  document.getElementById('topSub').textContent = '— ' + (currentSession.goal || '').slice(0, 80);
+  document.getElementById('cancelBtn').style.display = currentSession.status === 'running' ? '' : 'none';
+  renderConversation(currentSession);
+  refreshSessions();
+  startPollingIfRunning();
+  ta.focus();                      // ready for the next message
+}
+
+async function confirmCall(callId){
+  if (!currentSessionId) return;
+  document.getElementById('sendBtn').disabled = true;
+  currentSession.status = 'running';
+  renderConversation(currentSession);
+  const r = await post('/pilot/confirm', { session_id: currentSessionId, call_id: callId });
+  document.getElementById('sendBtn').disabled = false;
+  if (r && r.session) {
+    currentSession = r.session;
+    renderConversation(currentSession);
+    refreshSessions();
+    startPollingIfRunning();
+  } else {
+    alert((r && r.error) || 'Confirm failed');
+  }
+}
+
+async function cancelSession(){
+  if (!currentSessionId) return;
+  if (!confirm('Cancel this chat session? You can start a new one any time.')) return;
+  await post('/pilot/cancel', { session_id: currentSessionId });
+  await openSession(currentSessionId);
+}
+
+function startPollingIfRunning(){
+  if (pollHandle) { clearInterval(pollHandle); pollHandle = null; }
+  if (!currentSession || currentSession.status !== 'running') return;
+  pollHandle = setInterval(async () => {
+    if (!currentSessionId) return;
+    const r = await get('/pilot/session/' + encodeURIComponent(currentSessionId));
+    if (!r.ok) return;
+    currentSession = r.session;
+    renderConversation(currentSession);
+    if (currentSession.status !== 'running') {
+      clearInterval(pollHandle); pollHandle = null;
+      document.getElementById('cancelBtn').style.display = 'none';
+      refreshSessions();
+    }
+  }, 1500);
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Boot
+// ─────────────────────────────────────────────────────────────────────────
+async function boot(){
+  await Promise.all([refreshHealth(), refreshSessions()]);
+  renderEmpty();
+  document.getElementById('goalInput').focus();
+  startRecordingPoll();              // independent of the chat
+}
+boot();
+setInterval(refreshHealth, 30000);
+</script>
+
+</body>
+</html>

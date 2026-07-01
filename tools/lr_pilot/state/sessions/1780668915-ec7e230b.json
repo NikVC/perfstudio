@@ -1,0 +1,25 @@
+{
+  "session_id": "1780668915-ec7e230b",
+  "created_at": "2026-06-05T14:15:15Z",
+  "updated_at": "2026-06-05T14:15:15Z",
+  "goal": "first",
+  "model": "qwen2.5-coder:7b",
+  "provider": "ollama",
+  "messages": [
+    {
+      "role": "user",
+      "content": "first",
+      "ts": "2026-06-05T14:15:15Z"
+    },
+    {
+      "role": "assistant",
+      "content": "(released)",
+      "ts": "2026-06-05T14:15:15Z"
+    }
+  ],
+  "tool_calls": [],
+  "final_answer": "(released)",
+  "status": "ok",
+  "turns_used": 1,
+  "elapsed_ms": 1
+}

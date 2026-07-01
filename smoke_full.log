@@ -1,0 +1,75 @@
+﻿[run_all] running 65 smoke filesΓÇª
+======================================================================
+
+======================================================================
+RESULTS
+======================================================================
+  PASS    54.2s  _smoke_ai_assistant.py                   [PASS] All AI assistant smoke checks passed.
+  PASS    31.6s  _smoke_loadrunner_agent_stage_stamps.py  All loadrunner agent-stage-stamp smoke tests passed.
+  PASS     0.3s  _smoke_loadrunner_merge_btn_removed.py   All loadrunner merge-button-removal smoke tests passed.
+  PASS     0.3s  _smoke_loadrunner_stage_timestamps.py    All legacy LoadRunner stage-timestamp smoke tests passed.
+  PASS   108.8s  _smoke_lr_agent.py                       [smoke] workspaces restored to pre-test contents.
+  PASS     1.3s  _smoke_lr_agent_folder.py                [folder-smoke] OK Action.c present in extracted workspace
+  PASS     2.9s  _smoke_lr_api_builder.py                 [PASS] All LR API Builder smoke checks passed.
+  PASS     0.3s  _smoke_lr_badge_mapping.py               [badge-smoke] OK ΓÇö all 3 test functions passed
+  PASS     0.3s  _smoke_lr_chrome.py                      [chrome-smoke] OK ΓÇö all 21 chrome smoke tests passed
+  FAIL     2.9s  _smoke_lr_e2e.py                         [FAIL] stage1 ok
+  PASS     1.2s  _smoke_lr_error_binding.py               [err-bind-smoke] OK ΓÇö all 5 test functions passed
+  PASS     1.1s  _smoke_lr_execute_guards.py              19 test(s) ran, 0 failed
+  PASS     1.3s  _smoke_lr_external_wipe.py               Ran 17 assertions; 0 failed.
+  FAIL     2.2s  _smoke_lr_filter.py                      [FAIL] stage1 ok with allow-all filter
+  PASS     2.0s  _smoke_lr_force_kill.py                  [force-kill-smoke] OK: all 9 test functions passed
+  PASS     0.6s  _smoke_lr_header_literal_dedup.py        7/7 test groups passed
+  PASS     5.3s  _smoke_lr_headless_execute.py            110 test(s) ran, 0 failed
+  PASS     0.4s  _smoke_lr_helper_codrop.py               38 test(s) ran, 0 failed
+  PASS     1.8s  _smoke_lr_history.py                     53 test(s) ran, 0 failed
+  PASS     2.5s  _smoke_lr_library.py                     82 test(s) ran, 0 failed
+  PASS     0.4s  _smoke_lr_literal_replace_all.py         8/8 test groups passed
+  PASS     1.2s  _smoke_lr_live_tx.py                     [live-tx-smoke] ALL OK
+  PASS     0.4s  _smoke_lr_orphan_comments.py             Ran 11 assertions; 0 failed.
+  PASS    23.2s  _smoke_lr_pilot.py                       All 13 smoke tests PASSED.
+  PASS     2.2s  _smoke_lr_pilot_actions.py               All 16 smoke tests PASSED.
+  PASS     1.9s  _smoke_lr_pilot_async_chat.py            All 6 smoke tests PASSED.
+  PASS     1.6s  _smoke_lr_pilot_byok.py                  [byok-smoke] ALL OK
+  PASS     1.1s  _smoke_lr_pilot_locust.py                All 20 smoke tests PASSED.
+  PASS     1.3s  _smoke_lr_pilot_model_fallback.py        All 12 smoke tests PASSED.
+  PASS     1.3s  _smoke_lr_pilot_persona.py               All 15 smoke tests PASSED.
+  PASS    13.0s  _smoke_lr_pilot_recording_status.py      All 10 smoke tests PASSED.
+  PASS     1.2s  _smoke_lr_pilot_scenario_confirm.py      All 5 smoke tests PASSED.
+  PASS     1.2s  _smoke_lr_pilot_script_identity.py       All 9 smoke tests PASSED.
+  PASS     2.8s  _smoke_lr_pilot_streaming.py             All 11 smoke tests PASSED.
+  PASS     1.2s  _smoke_lr_pilot_t1_fixes.py              All 23 smoke tests PASSED.
+  PASS     1.2s  _smoke_lr_pilot_timeout.py               All 11 smoke tests PASSED.
+  PASS     3.8s  _smoke_lr_proc.py                        Ran 13 assertions; 0 failed.
+  PASS     1.2s  _smoke_lr_processes.py                   [procs-smoke] OK ΓÇö all 7 test functions passed
+  PASS     2.8s  _smoke_lr_recorder.py                    [rec-smoke] ALL OK
+  PASS     2.8s  _smoke_lr_report_cancel.py               All 31 assertions PASSED.
+  PASS     1.2s  _smoke_lr_report_fixes.py                [report-fix-smoke] OK: all 9 test functions passed
+  PASS     1.5s  _smoke_lr_reset_guards.py                Ran 18 assertions; 0 failed.
+  PASS     0.6s  _smoke_lr_result_parser.py               PASS ΓÇö all result-parser assertions held.
+  PASS     0.5s  _smoke_lr_resume.py                      [resume-smoke] OK ΓÇö all 4 test functions passed
+  PASS     0.4s  _smoke_lr_retry_filelock.py              7/7 test groups passed
+  PASS     3.3s  _smoke_lr_runner_multi_script.py         176/176 passed, 0 failed
+  PASS     0.3s  _smoke_lr_runner_multi_script_ui.py      53/53 passed, 0 failed
+  FAIL     1.1s  _smoke_lr_runner_rt_chart.py             1 FAILED out of 11
+  PASS     0.9s  _smoke_lr_runner_rt_chart_per_txn.py     All 16 smoke tests PASSED.
+  PASS     0.3s  _smoke_lr_runner_stage_timestamps.py     All stage-timestamp smoke tests passed.
+  PASS     0.5s  _smoke_lr_runner_tokens.py               [runner-token-smoke] OK ΓÇö all 3 test functions passed
+  PASS     1.3s  _smoke_lr_runtime_settings.py            Ran 42 assertions; 0 failed.
+  PASS     1.0s  _smoke_lr_sla.py                         [sla-smoke] OK ΓÇö all 9 test functions passed
+  FAIL     2.1s  _smoke_lr_stage1.py                      [ok] validate counted >=3 web_* calls in Action.c
+  PASS     0.6s  _smoke_lr_state_refresh.py               Ran 14 assertions; 0 failed.
+  PASS     1.0s  _smoke_lr_steady_state.py                [steady-smoke] OK ΓÇö all 7 test functions passed
+  PASS     2.0s  _smoke_lr_stepper_live.py                [stepper-live] ALL OK ΓÇö live-fire stepper smoke passed
+  PASS     2.1s  _smoke_lr_tier2_hygiene.py               [tier2-smoke] OK ΓÇö all 6 test functions passed
+  PASS     1.0s  _smoke_lr_tier5_misc.py                  [tier5-misc-smoke] OK ΓÇö all 4 test functions passed
+  PASS     0.4s  _smoke_lr_transactions.py                52 test(s) ran, 0 failed
+  PASS     0.9s  _smoke_lr_tx_sort_and_duration.py        [runner-fix-smoke] ALL OK
+  FAIL     2.0s  _smoke_lr_uploads.py                     [FAIL] upload_snapshots counted 4 snapshot_*.xml (got 0)
+  PASS     1.5s  _smoke_lr_verdict_cancel.py              [verdict-cancel-smoke] OK ΓÇö all 3 test functions passed
+  PASS     0.3s  _smoke_lr_verdict_prompt.py              [verdict-prompt-smoke] OK ΓÇö all 5 test functions passed
+  PASS     1.1s  _smoke_lr_verdict_ui.py                  [verdict-ui-smoke] OK: all 7 test functions passed
+======================================================================
+  total : 65  pass : 60  fail : 5  elapsed : 314.9s
+======================================================================
+EXIT_CODE=1

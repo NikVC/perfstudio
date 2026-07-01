@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <title>JMeter Automation — Coming Soon</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('h2l-theme');
+        if (t !== 'dark' && t !== 'light') t = 'light';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (_) { document.documentElement.setAttribute('data-theme', 'light'); }
+    })();
+  </script>
+  <style>
+    :root, html[data-theme="light"] {
+      --bg-page:#f2f5fa; --surface-elev:#ffffff; --surface-inset:#f8fafc;
+      --text-1:#0f172a; --text-2:#334155; --text-3:#475569;
+      --border-soft:#dce5f1; --accent:#d97706; --accent-2:#b45309;
+      --warn-bg:#fef3c7; --warn-fg:#92400e;
+    }
+    html[data-theme="dark"] {
+      --bg-page:#0d1729; --surface-elev:#182840; --surface-inset:#0f1e38;
+      --text-1:#e8f0fa; --text-2:#cbd5e1; --text-3:#94a3b8;
+      --border-soft:#253652; --accent:#fbbf24; --accent-2:#d97706;
+      --warn-bg:rgba(252,211,77,.16); --warn-fg:#fcd34d;
+    }
+    html[data-theme="light"] { color-scheme: light; }
+    html[data-theme="dark"]  { color-scheme: dark;  }
+    *,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+    body {
+      font-family:"Segoe UI",system-ui,sans-serif; font-size:14px; line-height:1.55;
+      background:var(--bg-page); color:var(--text-1); min-height:100vh;
+      padding:32px 24px;
+    }
+    .wrap { max-width:740px; margin:0 auto; }
+    .topbar { display:flex; align-items:center; gap:14px; margin-bottom:24px; }
+    .brand-icon {
+      width:42px; height:42px; border-radius:12px;
+      background:linear-gradient(135deg,var(--accent),var(--accent-2));
+      display:flex; align-items:center; justify-content:center;
+      font-size:22px; color:white;
+    }
+    .brand { line-height:1.2; }
+    .brand-title { font-weight:700; font-size:16px; color:var(--text-1); }
+    .brand-sub { font-size:12px; color:var(--text-3); }
+    .back-link {
+      margin-left:auto; font-size:13px; color:var(--text-3); text-decoration:none;
+      padding:7px 12px; border-radius:8px; border:1px solid var(--border-soft);
+      background:var(--surface-elev);
+    }
+    .back-link:hover { color:var(--accent); border-color:var(--accent); }
+    .theme-toggle {
+      display:inline-flex; align-items:center; gap:6px;
+      padding:7px 12px; font-size:13px; font-weight:600;
+      border-radius:8px; cursor:pointer;
+      background:var(--surface-elev); color:var(--text-2);
+      border:1px solid var(--border-soft);
+    }
+    .theme-toggle:hover { border-color:var(--accent); color:var(--accent); }
+    .hero {
+      background:var(--surface-elev); border:1px solid var(--border-soft);
+      border-radius:14px; padding:36px 32px; text-align:center;
+      box-shadow:0 8px 24px rgba(15,23,42,.06);
+    }
+    .hero-icon { font-size:56px; margin-bottom:14px; }
+    h1 { font-size:24px; font-weight:700; margin-bottom:8px; }
+    .lede { color:var(--text-3); font-size:14px; margin-bottom:18px; max-width:520px; margin-left:auto; margin-right:auto; }
+    .badge {
+      display:inline-block; font-size:11px; font-weight:700; padding:4px 12px;
+      border-radius:99px; letter-spacing:.06em; text-transform:uppercase;
+      background:var(--warn-bg); color:var(--warn-fg);
+    }
+    .roadmap {
+      margin-top:22px; padding:18px 22px;
+      background:var(--surface-inset); border:1px solid var(--border-soft);
+      border-radius:10px; text-align:left;
+    }
+    .roadmap h3 { font-size:13px; font-weight:600; color:var(--text-2);
+                  text-transform:uppercase; letter-spacing:.08em; margin-bottom:10px; }
+    .roadmap ul { list-style:none; padding:0; }
+    .roadmap li {
+      padding:6px 0 6px 22px; position:relative; font-size:13px; color:var(--text-2);
+    }
+    .roadmap li::before {
+      content:'○'; position:absolute; left:4px; color:var(--accent);
+    }
+    .actions { margin-top:22px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+    .btn {
+      padding:9px 18px; border-radius:8px; font-size:13px; font-weight:600;
+      cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:6px;
+    }
+    .btn-primary { background:var(--accent); color:white; border:none; }
+    .btn-secondary { background:var(--surface-elev); color:var(--text-2);
+                     border:1px solid var(--border-soft); }
+    .btn-primary:hover, .btn-secondary:hover { transform:translateY(-1px); }
+    code { font-family:Consolas,monospace; background:var(--surface-inset);
+           padding:1px 5px; border-radius:3px; color:var(--text-1); }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="topbar">
+    <div class="brand-icon">📊</div>
+    <div class="brand">
+      <div class="brand-title">JMeter Automation</div>
+      <div class="brand-sub">HAR / recording → JMX test plan</div>
+    </div>
+    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme  (Alt+T)">
+      <span id="themeToggleIcon">🌙</span><span id="themeToggleLabel">Dark</span>
+    </button>
+    <a class="back-link" href="/">← Tool hub</a>
+  </header>
+
+  <section class="hero">
+    <div class="hero-icon">🚧</div>
+    <span class="badge">Coming soon</span>
+    <h1 style="margin-top:14px">JMeter pipeline is on the roadmap</h1>
+    <p class="lede">
+      We'll bring the same correlation-and-parameterisation workflow to Apache JMeter:
+      generate a clean <code>.jmx</code> plan from your recording, with regex / JSON-path
+      extractors, CSV Data Set configs, and Transaction Controllers wired up automatically.
+    </p>
+
+    <div class="roadmap">
+      <h3>What it will do</h3>
+      <ul>
+        <li>HAR upload → JMX test plan with HTTP samplers in execution order</li>
+        <li>Auto-correlation via Regex / JSON Extractor post-processors</li>
+        <li>CSV Data Set Config blocks driven by the same parameter-bundle UI</li>
+        <li>Transaction Controllers per page for hierarchical stats</li>
+        <li>Headers / cookies management cleaned up to JMeter idioms</li>
+      </ul>
+    </div>
+
+    <div class="actions">
+      <a class="btn btn-primary" href="/tools/locust">Try Locust today →</a>
+      <a class="btn btn-secondary" href="/tools/loadrunner">Try LoadRunner (Beta) →</a>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  function _t() { return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
+  function setTheme(t) {
+    t = t === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+    try { localStorage.setItem('h2l-theme', t); } catch (_) {}
+    document.getElementById('themeToggleIcon').textContent = t === 'dark' ? '☀️' : '🌙';
+    document.getElementById('themeToggleLabel').textContent = t === 'dark' ? 'Light' : 'Dark';
+  }
+  function toggleTheme() { setTheme(_t() === 'dark' ? 'light' : 'dark'); }
+  window.addEventListener('keydown', (e) => {
+    if (e.altKey && (e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault(); toggleTheme();
+    }
+  });
+  setTheme(_t());
+</script>
+</body>
+</html>

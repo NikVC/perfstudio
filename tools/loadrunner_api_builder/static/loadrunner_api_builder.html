@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <title>LoadRunner API Builder — Performance Automation Hub</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- No-flash theme apply: read the saved theme BEFORE first paint. -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('h2l-theme');
+        if (t !== 'dark' && t !== 'light') t = 'light';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (_) { document.documentElement.setAttribute('data-theme', 'light'); }
+    })();
+  </script>
+
+  <style>
+    /* ───────────── Theme tokens (mirror the hub + other tool pages) ───────────── */
+    :root, html[data-theme="light"] {
+      --bg-page:#f2f5fa; --surface-elev:#ffffff; --surface-inset:#f8fafc;
+      --text-1:#0f172a; --text-2:#334155; --text-3:#475569; --text-muted:#64748b;
+      --border-soft:#dce5f1; --border-faint:#eef2f7;
+      --accent:#1d4ed8; --accent-2:#4338ca;
+      --ok-bg:#dcfce7; --ok-fg:#166534;
+      --warn-bg:#fef3c7; --warn-fg:#92400e;
+      --err-bg:#fee2e2; --err-fg:#991b1b;
+      --info-bg:#dbeafe; --info-fg:#1e40af;
+      --code-bg:#0f172a; --code-fg:#e2e8f0;
+      --method-get:#0369a1; --method-post:#15803d; --method-put:#b45309;
+      --method-patch:#7c3aed; --method-delete:#b91c1c;
+    }
+    html[data-theme="dark"] {
+      --bg-page:#0d1729; --surface-elev:#182840; --surface-inset:#0f1e38;
+      --text-1:#e8f0fa; --text-2:#cbd5e1; --text-3:#94a3b8; --text-muted:#64748b;
+      --border-soft:#253652; --border-faint:#1f2c46;
+      --accent:#60a5fa; --accent-2:#a78bfa;
+      --ok-bg:rgba(74,222,128,.18); --ok-fg:#86efac;
+      --warn-bg:rgba(252,211,77,.16); --warn-fg:#fcd34d;
+      --err-bg:rgba(248,113,113,.18); --err-fg:#fca5a5;
+      --info-bg:rgba(96,165,250,.22); --info-fg:#93c5fd;
+      --code-bg:#0a1424; --code-fg:#e2e8f0;
+      --method-get:#7dd3fc; --method-post:#86efac; --method-put:#fcd34d;
+      --method-patch:#c4b5fd; --method-delete:#fca5a5;
+    }
+    html[data-theme="light"] { color-scheme: light; }
+    html[data-theme="dark"]  { color-scheme: dark;  }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 14px; line-height: 1.55;
+      background: var(--bg-page); color: var(--text-1);
+      min-height: 100vh; padding: 24px;
+    }
+    .wrap { max-width: 1320px; margin: 0 auto; }
+
+    /* ── Top bar ── */
+    .topbar {
+      display: flex; align-items: center; gap: 14px; margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+    .brand-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, #1d4ed8, #7c3aed);
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: 700;
+      box-shadow: 0 6px 18px rgba(29,78,216,.32);
+    }
+    .topbar h1 { font-size: 18px; line-height: 1.2; }
+    .topbar h1 .sub {
+      display: block; font-size: 12px; color: var(--text-muted);
+      font-weight: 500; margin-top: 2px;
+    }
+    .topbar .spacer { flex: 1; }
+    .top-link {
+      color: var(--text-2); text-decoration: none;
+      font-weight: 600; font-size: 13px;
+      padding: 7px 13px; border-radius: 8px;
+      background: var(--surface-elev); border: 1px solid var(--border-soft);
+      cursor: pointer;
+    }
+    .top-link:hover { color: var(--accent); border-color: var(--accent); }
+    .badge-tool {
+      background: linear-gradient(135deg, #fcd34d, #f59e0b); color: #7c2d12;
+      font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+      letter-spacing: .4px; text-transform: uppercase;
+    }
+
+    /* ── Two-column shell ── */
+    .shell {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: 22px;
+    }
+    @media (max-width: 1000px) { .shell { grid-template-columns: 1fr; } }
+
+    /* ── Sequence list (left column) ── */
+    .seq-panel {
+      background: var(--surface-elev); border: 1px solid var(--border-soft);
+      border-radius: 14px; padding: 16px;
+      position: sticky; top: 20px;
+      align-self: flex-start; max-height: calc(100vh - 40px); overflow: auto;
+    }
+    .seq-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .seq-head h3 {
+      font-size: 12px; text-transform: uppercase; letter-spacing: .6px;
+      color: var(--text-muted); font-weight: 700;
+    }
+    .seq-count {
+      font-size: 11px; color: var(--text-3);
+      background: var(--surface-inset); padding: 3px 8px; border-radius: 99px;
+    }
+    .seq-empty {
+      padding: 18px 12px; color: var(--text-muted); font-size: 12px;
+      text-align: center; border: 1px dashed var(--border-soft);
+      border-radius: 10px;
+    }
+    .seq-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+    .seq-row {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 10px; border-radius: 10px;
+      background: var(--surface-inset);
+      border: 1px solid transparent; cursor: pointer;
+      transition: border-color .12s, background .12s;
+    }
+    .seq-row:hover { border-color: var(--border-soft); }
+    .seq-row.selected { border-color: var(--accent); background: var(--info-bg); }
+    .seq-row .seq-idx {
+      width: 22px; height: 22px; border-radius: 999px;
+      background: var(--surface-elev); border: 1px solid var(--border-soft);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; color: var(--text-3); flex-shrink: 0;
+    }
+    .seq-row .seq-method {
+      font-size: 10.5px; font-weight: 800; letter-spacing: .04em;
+      padding: 2px 6px; border-radius: 4px;
+      background: var(--surface-elev); border: 1px solid var(--border-faint);
+      flex-shrink: 0;
+    }
+    .seq-row .seq-method.GET     { color: var(--method-get); }
+    .seq-row .seq-method.POST    { color: var(--method-post); }
+    .seq-row .seq-method.PUT     { color: var(--method-put); }
+    .seq-row .seq-method.PATCH   { color: var(--method-patch); }
+    .seq-row .seq-method.DELETE  { color: var(--method-delete); }
+    .seq-row .seq-name {
+      flex: 1; min-width: 0;
+      font-size: 12.5px; font-weight: 600; color: var(--text-1);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .seq-row .seq-tools { display: flex; gap: 4px; opacity: 0; transition: opacity .12s; }
+    .seq-row:hover .seq-tools { opacity: 1; }
+    .seq-row .seq-tools button {
+      background: none; border: 1px solid var(--border-soft); cursor: pointer;
+      width: 24px; height: 22px; border-radius: 5px;
+      font-size: 11px; color: var(--text-3); padding: 0;
+    }
+    .seq-row .seq-tools button:hover { color: var(--accent); border-color: var(--accent); }
+    .seq-row .seq-tools button.del:hover { color: var(--err-fg); border-color: var(--err-fg); }
+
+    .new-btn {
+      width: 100%; margin-top: 10px;
+      padding: 8px 12px; border-radius: 8px;
+      background: var(--accent); color: white;
+      border: none; cursor: pointer;
+      font-size: 13px; font-weight: 600;
+    }
+    .new-btn:hover { filter: brightness(1.05); }
+
+    .footer-tools {
+      display: flex; flex-direction: column; gap: 6px;
+      margin-top: 12px; padding-top: 12px;
+      border-top: 1px solid var(--border-faint);
+    }
+    .footer-tools button {
+      padding: 7px 10px; border-radius: 7px;
+      background: var(--surface-inset); color: var(--text-2);
+      border: 1px solid var(--border-soft); cursor: pointer;
+      font-size: 12px; font-weight: 600; text-align: center;
+    }
+    .footer-tools button:hover { color: var(--accent); border-color: var(--accent); }
+    .footer-tools button.danger:hover { color: var(--err-fg); border-color: var(--err-fg); }
+
+    /* ── Edit form (right column) ── */
+    .main { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+    .card {
+      background: var(--surface-elev); border: 1px solid var(--border-soft);
+      border-radius: 14px; padding: 22px;
+    }
+    .card h2 {
+      font-size: 16px; margin-bottom: 4px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .card .desc { color: var(--text-3); font-size: 13px; margin-bottom: 16px; }
+
+    .form-row {
+      display: grid; grid-template-columns: 130px 1fr;
+      gap: 12px; align-items: start;
+      margin-bottom: 12px;
+    }
+    .form-row > label {
+      font-size: 12.5px; font-weight: 600; color: var(--text-2);
+      padding-top: 8px;
+    }
+    .form-row .hint {
+      font-size: 11px; color: var(--text-muted); margin-top: 4px;
+    }
+    .form-row input[type="text"],
+    .form-row select,
+    .form-row textarea {
+      width: 100%;
+      padding: 8px 11px; font-size: 13px;
+      border: 1px solid var(--border-soft); border-radius: 8px;
+      background: var(--surface-inset); color: var(--text-1);
+      font-family: inherit;
+    }
+    .form-row input[type="text"]:focus,
+    .form-row select:focus,
+    .form-row textarea:focus {
+      outline: none; border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(29,78,216,.12);
+    }
+    .form-row textarea { font-family: "Consolas","Monaco","Courier New",monospace; resize: vertical; }
+
+    .method-row { display: flex; gap: 10px; align-items: center; }
+    .method-row select { width: 160px; }
+    .method-row .url-input { flex: 1; }
+
+    /* Headers editor */
+    .hdr-table { display: flex; flex-direction: column; gap: 6px; }
+    .hdr-row {
+      display: grid; grid-template-columns: minmax(120px,180px) 1fr 30px;
+      gap: 6px; align-items: center;
+    }
+    .hdr-row input {
+      padding: 6px 9px; font-size: 12.5px;
+      border: 1px solid var(--border-soft); border-radius: 6px;
+      background: var(--surface-inset); color: var(--text-1);
+    }
+    .hdr-row input:focus { outline: none; border-color: var(--accent); }
+    .hdr-row .del {
+      background: none; border: 1px solid var(--border-soft);
+      color: var(--text-muted); cursor: pointer;
+      width: 28px; height: 28px; border-radius: 6px; padding: 0;
+    }
+    .hdr-row .del:hover { color: var(--err-fg); border-color: var(--err-fg); }
+    .hdr-add {
+      background: var(--surface-inset); color: var(--text-2);
+      border: 1px dashed var(--border-soft); cursor: pointer;
+      padding: 7px 12px; border-radius: 8px;
+      font-size: 12px; font-weight: 600;
+      align-self: start; margin-top: 4px;
+    }
+    .hdr-add:hover { color: var(--accent); border-color: var(--accent); }
+
+    /* Auth subsection */
+    .auth-block { display: none; }
+    .auth-block.active { display: block; margin-top: 8px; }
+    .auth-block .form-row { grid-template-columns: 100px 1fr; }
+
+    /* Payload section */
+    .payload-toolbar {
+      display: flex; gap: 8px; flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .payload-toolbar button {
+      padding: 6px 11px; border-radius: 7px;
+      background: var(--surface-inset); color: var(--text-2);
+      border: 1px solid var(--border-soft); cursor: pointer;
+      font-size: 12px; font-weight: 600;
+    }
+    .payload-toolbar button:hover { color: var(--accent); border-color: var(--accent); }
+
+    .payload-status {
+      font-size: 12px; padding: 6px 10px; border-radius: 6px;
+      margin-top: 6px; display: none;
+    }
+    .payload-status.show { display: block; }
+    .payload-status.ok   { background: var(--ok-bg);   color: var(--ok-fg); }
+    .payload-status.err  { background: var(--err-bg);  color: var(--err-fg); }
+    .payload-status.warn { background: var(--warn-bg); color: var(--warn-fg); }
+
+    /* Submit row */
+    .submit-row {
+      display: flex; gap: 8px; flex-wrap: wrap;
+      margin-top: 16px; padding-top: 16px;
+      border-top: 1px solid var(--border-faint);
+    }
+    .btn {
+      padding: 9px 16px; border-radius: 8px;
+      background: var(--accent); color: white;
+      border: none; cursor: pointer;
+      font-size: 13px; font-weight: 600;
+    }
+    .btn:hover { filter: brightness(1.05); }
+    .btn.secondary {
+      background: var(--surface-inset); color: var(--text-2);
+      border: 1px solid var(--border-soft);
+    }
+    .btn.secondary:hover { color: var(--accent); border-color: var(--accent); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    .save-status {
+      font-size: 12.5px; padding: 7px 12px; border-radius: 8px;
+      margin-top: 12px; display: none;
+    }
+    .save-status.show { display: block; }
+    .save-status.ok  { background: var(--ok-bg);  color: var(--ok-fg); }
+    .save-status.err { background: var(--err-bg); color: var(--err-fg); }
+
+    /* Preview panes */
+    .preview-card {
+      background: var(--surface-elev); border: 1px solid var(--border-soft);
+      border-radius: 14px; padding: 22px;
+    }
+    .preview-head {
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .preview-head h2 {
+      font-size: 16px; flex: 1;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .preview-head .btn { padding: 7px 13px; font-size: 12.5px; }
+    .preview-block {
+      background: var(--code-bg); color: var(--code-fg);
+      border-radius: 10px; padding: 16px 18px;
+      font-family: "Consolas","Monaco","Courier New",monospace;
+      font-size: 12.5px; line-height: 1.55;
+      max-height: 480px; overflow: auto; white-space: pre;
+    }
+    .preview-meta {
+      display: flex; gap: 10px; flex-wrap: wrap;
+      margin-top: 10px;
+      font-size: 12px; color: var(--text-3);
+    }
+    .preview-meta .pill {
+      background: var(--surface-inset); padding: 3px 9px; border-radius: 99px;
+      border: 1px solid var(--border-faint);
+    }
+    .preview-warnings {
+      margin-top: 10px;
+      background: var(--warn-bg); color: var(--warn-fg);
+      padding: 9px 13px; border-radius: 8px;
+      font-size: 12px;
+      display: none;
+    }
+    .preview-warnings.show { display: block; }
+    .preview-warnings ul { margin-top: 4px; padding-left: 16px; }
+
+    .empty-state {
+      background: var(--surface-inset);
+      border: 1px dashed var(--border-soft);
+      border-radius: 10px;
+      padding: 24px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Top bar -->
+  <header class="topbar">
+    <div class="brand-icon">🛠️</div>
+    <h1>
+      LoadRunner API Builder
+      <span class="sub">Hand-author VuGen requests from URL / method / payload</span>
+    </h1>
+    <span class="badge-tool">v0.1</span>
+    <span class="spacer"></span>
+    <a class="top-link" href="/">← Hub</a>
+    <a class="top-link" href="/tools/loadrunner">Recording-based →</a>
+    <button class="top-link" type="button" id="themeToggleBtn"
+            aria-label="Toggle theme" title="Toggle theme (Alt+T)">
+      <span id="themeToggleIcon">🌙</span> <span id="themeToggleLabel">Dark</span>
+    </button>
+  </header>
+
+  <div class="shell">
+
+    <!-- ── Sequence list ─────────────────────────────────────────────── -->
+    <aside class="seq-panel">
+      <div class="seq-head">
+        <h3>Request sequence</h3>
+        <span class="seq-count" id="seqCount">0</span>
+      </div>
+      <ul class="seq-list" id="seqList"></ul>
+      <div class="seq-empty" id="seqEmpty">
+        No requests yet. Click <b>New request</b> below to start building
+        your <code>Action.c</code>.
+      </div>
+      <button class="new-btn" id="newRequestBtn" type="button">+ New request</button>
+
+      <div class="footer-tools">
+        <button type="button" id="exportBtn">Download Action.c</button>
+        <button type="button" id="copyAllBtn">Copy full Action.c</button>
+        <button type="button" class="danger" id="resetBtn">Clear all requests</button>
+      </div>
+    </aside>
+
+    <!-- ── Main editor ──────────────────────────────────────────────── -->
+    <main class="main">
+
+      <!-- Edit form -->
+      <section class="card" id="editCard">
+        <h2 id="editHeading">New request</h2>
+        <p class="desc" id="editDesc">
+          Enter the URL, pick a method, add headers / payload — the builder will
+          render a valid <code>web_url</code> or <code>web_custom_request</code> call
+          and place it in the sequence above.
+        </p>
+
+        <!-- Step name -->
+        <div class="form-row">
+          <label for="fStepName">Step name</label>
+          <div>
+            <input id="fStepName" type="text" placeholder="auto-derived from method + URL path">
+            <div class="hint">Shown in VuGen's transaction stats. Leave blank to let the builder generate one.</div>
+          </div>
+        </div>
+
+        <!-- Method + URL -->
+        <div class="form-row">
+          <label>Method &amp; URL</label>
+          <div>
+            <div class="method-row">
+              <select id="fMethod">
+                <option value="GET">GET</option>
+                <option value="POST">POST</option>
+                <option value="PUT">PUT</option>
+                <option value="PATCH">PATCH</option>
+                <option value="DELETE">DELETE</option>
+              </select>
+              <input id="fUrl" class="url-input" type="text"
+                     placeholder="https://api.example.com/users?page=1">
+            </div>
+            <div class="hint" id="methodHint">
+              GET with no body produces <code>web_url</code>; everything else
+              produces <code>web_custom_request</code>.
+            </div>
+          </div>
+        </div>
+
+        <!-- Auth -->
+        <div class="form-row">
+          <label for="fAuthKind">Authentication</label>
+          <div>
+            <select id="fAuthKind">
+              <option value="none">None</option>
+              <option value="bearer">Bearer token</option>
+              <option value="basic">Basic (username + password)</option>
+            </select>
+            <div class="auth-block" id="authBearer">
+              <div class="form-row" style="margin-top:8px">
+                <label for="fBearer">Token</label>
+                <input id="fBearer" type="text" placeholder="eyJhbGciOi...">
+              </div>
+              <div class="hint" style="margin-left:108px">
+                Will be sent as <code>Authorization: Bearer &lt;token&gt;</code>.
+              </div>
+            </div>
+            <div class="auth-block" id="authBasic">
+              <div class="form-row" style="margin-top:8px">
+                <label for="fBasicUser">Username</label>
+                <input id="fBasicUser" type="text">
+              </div>
+              <div class="form-row">
+                <label for="fBasicPass">Password</label>
+                <input id="fBasicPass" type="text">
+              </div>
+              <div class="hint" style="margin-left:108px">
+                Encoded as <code>Authorization: Basic base64(user:pass)</code>.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Headers -->
+        <div class="form-row">
+          <label>Custom headers</label>
+          <div>
+            <div class="hdr-table" id="hdrTable"></div>
+            <button class="hdr-add" type="button" id="hdrAddBtn">+ Add header</button>
+            <div class="hint">
+              <code>Content-Type</code> is set automatically based on the payload
+              kind below — only override it here if your server expects a
+              specific variant (e.g. <code>application/vnd.api+json</code>).
+            </div>
+          </div>
+        </div>
+
+        <!-- Payload -->
+        <div class="form-row">
+          <label for="fPayloadKind">Payload</label>
+          <div>
+            <select id="fPayloadKind" style="width:200px">
+              <option value="none">None (no body)</option>
+              <option value="json">JSON</option>
+              <option value="xml">XML</option>
+              <option value="form">Form-encoded (application/x-www-form-urlencoded)</option>
+              <option value="raw">Raw text</option>
+            </select>
+            <div class="payload-toolbar" style="margin-top:8px">
+              <button type="button" id="validateBodyBtn">Validate &amp; format</button>
+              <button type="button" id="clearBodyBtn" class="secondary">Clear</button>
+            </div>
+            <textarea id="fPayloadBody" rows="9"
+                      placeholder='{
+  "username": "alice",
+  "password": "{password}"
+}'></textarea>
+            <div class="payload-status" id="payloadStatus"></div>
+          </div>
+        </div>
+
+        <div class="submit-row">
+          <button class="btn" id="saveBtn" type="button">Add to sequence</button>
+          <button class="btn secondary" id="cancelBtn" type="button">Cancel edit</button>
+          <span class="spacer" style="flex:1"></span>
+          <button class="btn secondary" id="previewOneBtn" type="button">Preview snippet</button>
+        </div>
+        <div class="save-status" id="saveStatus"></div>
+      </section>
+
+      <!-- Per-request snippet preview -->
+      <section class="preview-card" id="snippetPreviewCard" style="display:none">
+        <div class="preview-head">
+          <h2>Snippet preview</h2>
+          <button class="btn secondary" type="button" id="copySnippetBtn">Copy</button>
+        </div>
+        <pre class="preview-block" id="snippetPreview"></pre>
+        <div class="preview-meta" id="snippetMeta"></div>
+        <div class="preview-warnings" id="snippetWarnings"></div>
+      </section>
+
+      <!-- Full Action.c preview -->
+      <section class="preview-card">
+        <div class="preview-head">
+          <h2>📄 Full Action.c</h2>
+          <button class="btn secondary" type="button" id="refreshPreviewBtn">Refresh</button>
+          <button class="btn" type="button" id="downloadPreviewBtn">Download</button>
+        </div>
+        <pre class="preview-block" id="actionPreview"></pre>
+        <div class="preview-meta" id="actionMeta"></div>
+        <div class="preview-warnings" id="actionWarnings"></div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════════════════════════
+   LoadRunner API Builder — client-side UI logic.
+
+   Architecture
+   ------------
+   • A single ``STATE`` object mirrors what the server holds in
+     ``state.json``. We re-fetch it after every mutating action so the
+     client never drifts from the server.
+   • Editing a request fills the form. We keep a separate ``EDITING_ID``
+     to know whether Save should POST (new) or PUT-via-POST (update).
+   • Previews fire on a debounced timer — typing in the body shouldn't
+     hammer the server, but every blur/select-change should refresh
+     within ~250 ms.
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* ── Theme toggle (same key as every other page in the hub) ──────────── */
+function _currentTheme() {
+  return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+}
+function setTheme(theme) {
+  var t = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t);
+  try { localStorage.setItem('h2l-theme', t); } catch (_) {}
+  _renderThemeToggle();
+}
+function toggleTheme() { setTheme(_currentTheme() === 'dark' ? 'light' : 'dark'); }
+function _renderThemeToggle() {
+  var t = _currentTheme();
+  var icon = document.getElementById('themeToggleIcon');
+  var lbl  = document.getElementById('themeToggleLabel');
+  if (icon) icon.textContent = (t === 'dark') ? '☀️' : '🌙';
+  if (lbl)  lbl.textContent  = (t === 'dark') ? 'Light' : 'Dark';
+}
+document.getElementById('themeToggleBtn').addEventListener('click', toggleTheme);
+window.addEventListener('keydown', function (e) {
+  if (e.altKey && (e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.metaKey) {
+    e.preventDefault(); toggleTheme();
+  }
+});
+_renderThemeToggle();
+
+/* ── HTML escaping helper (used everywhere we drop user text into HTML) */
+function escapeHTML(s) {
+  if (s == null) return '';
+  return String(s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+/* ── Client-side state (mirror of the server's state.json) ───────────── */
+var STATE = { requests: [] };
+var EDITING_ID = null;   // null = "new request" mode; string = updating that ID
+var PREVIEW_TIMER = null;
+var ACTION_PREVIEW_TIMER = null;
+
+/* ── fetch helpers ───────────────────────────────────────────────────── */
+async function apiGet(path) {
+  var r = await fetch(path);
+  var j = await r.json().catch(function () { return { ok: false, error: 'Bad JSON.' }; });
+  if (!r.ok && j.ok !== false) j.ok = false;
+  return j;
+}
+async function apiPost(path, body) {
+  var r = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: body == null ? '' : JSON.stringify(body),
+  });
+  var j = await r.json().catch(function () { return { ok: false, error: 'Bad JSON.' }; });
+  if (!r.ok && j.ok !== false) j.ok = false;
+  return j;
+}
+
+/* ── Sequence list rendering ─────────────────────────────────────────── */
+function renderSequence() {
+  var list  = document.getElementById('seqList');
+  var empty = document.getElementById('seqEmpty');
+  var count = document.getElementById('seqCount');
+  count.textContent = STATE.requests.length;
+  if (!STATE.requests.length) {
+    list.innerHTML = '';
+    empty.style.display = '';
+    return;
+  }
+  empty.style.display = 'none';
+  list.innerHTML = STATE.requests.map(function (r, i) {
+    var selected = (r.id === EDITING_ID) ? ' selected' : '';
+    var name = r.step_name || autoStepName(r.method, r.url);
+    return '' +
+      '<li class="seq-row' + selected + '" data-id="' + escapeHTML(r.id) + '">' +
+        '<span class="seq-idx">' + (i + 1) + '</span>' +
+        '<span class="seq-method ' + escapeHTML(r.method) + '">' + escapeHTML(r.method) + '</span>' +
+        '<span class="seq-name" title="' + escapeHTML(name) + '">' + escapeHTML(name) + '</span>' +
+        '<span class="seq-tools">' +
+          '<button data-act="up"   title="Move up"     ' + (i === 0 ? 'disabled style="opacity:.3;cursor:not-allowed"' : '') + '>↑</button>' +
+          '<button data-act="down" title="Move down"   ' + (i === STATE.requests.length - 1 ? 'disabled style="opacity:.3;cursor:not-allowed"' : '') + '>↓</button>' +
+          '<button data-act="del" class="del" title="Remove">×</button>' +
+        '</span>' +
+      '</li>';
+  }).join('');
+
+  list.querySelectorAll('.seq-row').forEach(function (row) {
+    var id = row.getAttribute('data-id');
+    row.addEventListener('click', function (e) {
+      // Skip if the click was on one of the action buttons — they
+      // handle their own dispatch below.
+      if (e.target.closest('.seq-tools')) return;
+      loadIntoForm(id);
+    });
+    row.querySelectorAll('.seq-tools button').forEach(function (btn) {
+      btn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        var act = btn.getAttribute('data-act');
+        if (act === 'del')  return removeRequest(id);
+        if (act === 'up')   return moveRequest(id, -1);
+        if (act === 'down') return moveRequest(id, +1);
+      });
+    });
+  });
+}
+
+/* Mirror the server's autoname logic so the list shows the same name
+   the saved request would generate. */
+function autoStepName(method, url) {
+  method = (method || 'GET').toUpperCase();
+  var path = (url || '').replace(/^[a-z]+:\/\/[^\/]+/i, '');
+  path = path.split('?')[0].split('#')[0].replace(/^\/+|\/+$/g, '');
+  if (!path) return method + '_root';
+  var last = path.split('/').pop();
+  var slug = last.replace(/[^A-Za-z0-9_]+/g, '_').replace(/^_+|_+$/g, '');
+  return method + '_' + (slug || 'root');
+}
+
+/* ── Form helpers ────────────────────────────────────────────────────── */
+function _el(id) { return document.getElementById(id); }
+
+function readForm() {
+  var headers = [];
+  document.querySelectorAll('#hdrTable .hdr-row').forEach(function (row) {
+    var name  = row.querySelector('.h-name').value.trim();
+    var value = row.querySelector('.h-value').value;
+    if (name) headers.push({ name: name, value: value });
+  });
+  var authKind = _el('fAuthKind').value;
+  var auth = { kind: authKind };
+  if (authKind === 'bearer') auth.token = _el('fBearer').value;
+  if (authKind === 'basic') {
+    auth.username = _el('fBasicUser').value;
+    auth.password = _el('fBasicPass').value;
+  }
+  return {
+    step_name:    _el('fStepName').value,
+    method:       _el('fMethod').value,
+    url:          _el('fUrl').value,
+    payload_kind: _el('fPayloadKind').value,
+    payload_body: _el('fPayloadBody').value,
+    headers:      headers,
+    auth:         auth,
+  };
+}
+
+function writeForm(req) {
+  req = req || {};
+  _el('fStepName').value    = req.step_name    || '';
+  _el('fMethod').value      = req.method       || 'GET';
+  _el('fUrl').value         = req.url          || '';
+  _el('fPayloadKind').value = req.payload_kind || 'none';
+  _el('fPayloadBody').value = req.payload_body || '';
+  // Auth picker
+  var auth = req.auth || { kind: 'none' };
+  _el('fAuthKind').value = auth.kind || 'none';
+  _el('fBearer').value    = auth.token    || '';
+  _el('fBasicUser').value = auth.username || '';
+  _el('fBasicPass').value = auth.password || '';
+  applyAuthVisibility();
+  // Headers — always show at least one blank row so the user can add inline.
+  var hdrs = req.headers && req.headers.length ? req.headers : [{ name: '', value: '' }];
+  renderHeaders(hdrs);
+  clearPayloadStatus();
+  clearSaveStatus();
+}
+
+function applyAuthVisibility() {
+  var kind = _el('fAuthKind').value;
+  _el('authBearer').classList.toggle('active', kind === 'bearer');
+  _el('authBasic') .classList.toggle('active', kind === 'basic');
+}
+
+function renderHeaders(rows) {
+  var tbl = _el('hdrTable');
+  tbl.innerHTML = rows.map(function (h) {
+    return '' +
+      '<div class="hdr-row">' +
+        '<input class="h-name"  type="text" placeholder="Header name"  value="' + escapeHTML(h.name)  + '">' +
+        '<input class="h-value" type="text" placeholder="Header value" value="' + escapeHTML(h.value) + '">' +
+        '<button class="del" type="button" title="Remove">×</button>' +
+      '</div>';
+  }).join('');
+  // Wire up the per-row delete button.
+  tbl.querySelectorAll('.hdr-row .del').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      btn.closest('.hdr-row').remove();
+      schedulePreview();
+    });
+  });
+  // Live preview when the user types in any header field.
+  tbl.querySelectorAll('.hdr-row input').forEach(function (inp) {
+    inp.addEventListener('input', schedulePreview);
+  });
+}
+
+function addBlankHeader() {
+  var tbl = _el('hdrTable');
+  tbl.insertAdjacentHTML('beforeend',
+    '<div class="hdr-row">' +
+      '<input class="h-name"  type="text" placeholder="Header name">' +
+      '<input class="h-value" type="text" placeholder="Header value">' +
+      '<button class="del" type="button" title="Remove">×</button>' +
+    '</div>');
+  var newRow = tbl.lastElementChild;
+  newRow.querySelector('.del').addEventListener('click', function () {
+    newRow.remove(); schedulePreview();
+  });
+  newRow.querySelectorAll('input').forEach(function (inp) {
+    inp.addEventListener('input', schedulePreview);
+  });
+  newRow.querySelector('.h-name').focus();
+}
+
+function clearForm() {
+  EDITING_ID = null;
+  writeForm({ method: 'GET', payload_kind: 'none', headers: [{ name: '', value: '' }] });
+  _el('editHeading').textContent = 'New request';
+  _el('saveBtn').textContent     = 'Add to sequence';
+  _el('snippetPreviewCard').style.display = 'none';
+  renderSequence();
+  schedulePreview();
+}
+
+function loadIntoForm(id) {
+  var r = STATE.requests.find(function (x) { return x.id === id; });
+  if (!r) return;
+  EDITING_ID = id;
+  writeForm(r);
+  _el('editHeading').textContent = 'Edit request — ' + (r.step_name || autoStepName(r.method, r.url));
+  _el('saveBtn').textContent     = 'Save changes';
+  renderSequence();
+  schedulePreview();
+  // Scroll the form into view (handy on tiny screens).
+  _el('editCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ── Save / delete / reorder ─────────────────────────────────────────── */
+function showSaveStatus(kind, msg) {
+  var el = _el('saveStatus');
+  el.className = 'save-status show ' + kind;
+  el.textContent = msg;
+  if (kind === 'ok') setTimeout(function () { el.classList.remove('show'); }, 2200);
+}
+function clearSaveStatus() {
+  _el('saveStatus').className = 'save-status';
+}
+
+async function saveRequest() {
+  clearSaveStatus();
+  var body = readForm();
+  if (!body.url.trim()) {
+    showSaveStatus('err', 'URL is required.');
+    _el('fUrl').focus();
+    return;
+  }
+  var btn = _el('saveBtn');
+  btn.disabled = true;
+  var prev = btn.textContent;
+  btn.textContent = 'Saving…';
+  try {
+    var resp;
+    if (EDITING_ID) {
+      resp = await apiPost('/lr_api/requests/' + encodeURIComponent(EDITING_ID), body);
+    } else {
+      resp = await apiPost('/lr_api/requests', body);
+    }
+    if (!resp.ok) {
+      showSaveStatus('err', resp.error || 'Save failed.');
+      return;
+    }
+    STATE = resp.state || STATE;
+    if (!EDITING_ID) {
+      // Newly added request — set EDITING_ID to it so subsequent edits go to update.
+      var last = STATE.requests[STATE.requests.length - 1];
+      EDITING_ID = last ? last.id : null;
+    }
+    showSaveStatus('ok', resp.message || 'Saved.');
+    _el('editHeading').textContent = 'Edit request — ' +
+      ((STATE.requests.find(function (x) { return x.id === EDITING_ID; }) || {}).step_name ||
+        autoStepName(body.method, body.url));
+    _el('saveBtn').textContent = 'Save changes';
+    renderSequence();
+    refreshActionPreview();
+    schedulePreview();
+  } finally {
+    btn.disabled = false;
+    if (btn.textContent === 'Saving…') btn.textContent = prev;
+  }
+}
+
+async function removeRequest(id) {
+  if (!confirm('Remove this request from the sequence?')) return;
+  var resp = await apiPost('/lr_api/requests/' + encodeURIComponent(id) + '/delete', {});
+  if (!resp.ok) {
+    alert('Could not remove: ' + (resp.error || 'unknown error'));
+    return;
+  }
+  STATE = resp.state || STATE;
+  if (EDITING_ID === id) clearForm();
+  else { renderSequence(); refreshActionPreview(); }
+}
+
+async function moveRequest(id, delta) {
+  var idx = STATE.requests.findIndex(function (r) { return r.id === id; });
+  if (idx < 0) return;
+  var target = idx + delta;
+  if (target < 0 || target >= STATE.requests.length) return;
+  var order = STATE.requests.map(function (r) { return r.id; });
+  var x = order[idx]; order[idx] = order[target]; order[target] = x;
+  var resp = await apiPost('/lr_api/reorder', { order: order });
+  if (!resp.ok) {
+    alert('Reorder failed: ' + (resp.error || 'unknown error'));
+    return;
+  }
+  STATE = resp.state || STATE;
+  renderSequence();
+  refreshActionPreview();
+}
+
+/* ── Snippet preview (debounced; doesn't save anything) ──────────────── */
+function schedulePreview() {
+  clearTimeout(PREVIEW_TIMER);
+  PREVIEW_TIMER = setTimeout(refreshSnippetPreview, 220);
+}
+
+async function refreshSnippetPreview() {
+  var body = readForm();
+  // Don't bother previewing an empty form.
+  if (!body.url.trim()) {
+    _el('snippetPreviewCard').style.display = 'none';
+    return;
+  }
+  var resp = await apiPost('/lr_api/preview_request', body);
+  var card = _el('snippetPreviewCard');
+  var pre  = _el('snippetPreview');
+  var meta = _el('snippetMeta');
+  var warn = _el('snippetWarnings');
+  if (!resp.ok) {
+    card.style.display = '';
+    pre.textContent = '// ' + (resp.error || 'Preview failed.');
+    meta.innerHTML = '';
+    warn.classList.remove('show');
+    return;
+  }
+  card.style.display = '';
+  pre.textContent = resp.snippet || '';
+  meta.innerHTML =
+    '<span class="pill">Step: <b>' + escapeHTML(resp.step_name || '') + '</b></span>' +
+    '<span class="pill">Renders as: <b>' + escapeHTML(resp.kind || '') + '</b></span>';
+  if (resp.warnings && resp.warnings.length) {
+    warn.classList.add('show');
+    warn.innerHTML = '<b>Heads up:</b><ul>' +
+      resp.warnings.map(function (w) { return '<li>' + escapeHTML(w) + '</li>'; }).join('') + '</ul>';
+  } else {
+    warn.classList.remove('show');
+  }
+}
+
+/* ── Full Action.c preview ───────────────────────────────────────────── */
+async function refreshActionPreview() {
+  clearTimeout(ACTION_PREVIEW_TIMER);
+  ACTION_PREVIEW_TIMER = setTimeout(async function () {
+    var resp = await apiGet('/lr_api/preview_action');
+    var pre  = _el('actionPreview');
+    var meta = _el('actionMeta');
+    var warn = _el('actionWarnings');
+    if (!resp.ok) {
+      pre.textContent = '// ' + (resp.error || 'Preview failed.');
+      meta.innerHTML  = '';
+      warn.classList.remove('show');
+      return;
+    }
+    pre.textContent = resp.action_c || '';
+    meta.innerHTML =
+      '<span class="pill">' + (resp.request_count || 0) + ' request(s)</span>' +
+      '<span class="pill">' + (resp.action_c || '').length + ' chars</span>';
+    if (resp.warnings && resp.warnings.length) {
+      warn.classList.add('show');
+      warn.innerHTML = '<b>Notes:</b><ul>' +
+        resp.warnings.map(function (w) { return '<li>' + escapeHTML(w) + '</li>'; }).join('') + '</ul>';
+    } else {
+      warn.classList.remove('show');
+    }
+  }, 80);
+}
+
+/* ── Payload validation button ───────────────────────────────────────── */
+async function validateBody() {
+  var kind = _el('fPayloadKind').value;
+  var body = _el('fPayloadBody').value;
+  if (kind === 'none') {
+    showPayloadStatus('warn', "Payload kind is 'none' — body will be ignored.");
+    return;
+  }
+  if (!body.trim()) {
+    showPayloadStatus('err', 'Body is empty — nothing to validate.');
+    return;
+  }
+  var resp = await apiPost('/lr_api/validate_payload', { kind: kind, body: body });
+  if (!resp.ok) {
+    showPayloadStatus('err', resp.error || 'Validation failed.');
+    return;
+  }
+  if (resp.pretty) {
+    _el('fPayloadBody').value = resp.pretty;
+    schedulePreview();
+  }
+  showPayloadStatus('ok', 'Looks good — body was reformatted.');
+}
+
+function showPayloadStatus(kind, msg) {
+  var el = _el('payloadStatus');
+  el.className = 'payload-status show ' + kind;
+  el.textContent = msg;
+}
+function clearPayloadStatus() {
+  _el('payloadStatus').className = 'payload-status';
+}
+
+/* ── Wiring ──────────────────────────────────────────────────────────── */
+function wireForm() {
+  // Live preview on every interactive change.
+  ['fStepName','fMethod','fUrl','fPayloadKind','fPayloadBody',
+   'fAuthKind','fBearer','fBasicUser','fBasicPass'].forEach(function (id) {
+    _el(id).addEventListener('input',  schedulePreview);
+    _el(id).addEventListener('change', schedulePreview);
+  });
+  _el('fAuthKind').addEventListener('change', applyAuthVisibility);
+
+  // Buttons
+  _el('hdrAddBtn')       .addEventListener('click', addBlankHeader);
+  _el('saveBtn')         .addEventListener('click', saveRequest);
+  _el('cancelBtn')       .addEventListener('click', clearForm);
+  _el('newRequestBtn')   .addEventListener('click', clearForm);
+  _el('previewOneBtn')   .addEventListener('click', refreshSnippetPreview);
+  _el('refreshPreviewBtn').addEventListener('click', refreshActionPreview);
+  _el('validateBodyBtn') .addEventListener('click', validateBody);
+  _el('clearBodyBtn')    .addEventListener('click', function () {
+    _el('fPayloadBody').value = ''; clearPayloadStatus(); schedulePreview();
+  });
+  _el('copySnippetBtn').addEventListener('click', function () {
+    copyToClipboard(_el('snippetPreview').textContent || '', 'Snippet copied.');
+  });
+  _el('copyAllBtn').addEventListener('click', function () {
+    copyToClipboard(_el('actionPreview').textContent || '', 'Full Action.c copied.');
+  });
+  _el('exportBtn')         .addEventListener('click', downloadActionC);
+  _el('downloadPreviewBtn').addEventListener('click', downloadActionC);
+  _el('resetBtn')          .addEventListener('click', resetAll);
+}
+
+function copyToClipboard(text, okMsg) {
+  if (!text) return;
+  navigator.clipboard.writeText(text).then(function () {
+    showSaveStatus('ok', okMsg || 'Copied.');
+  }, function () {
+    showSaveStatus('err', 'Copy failed — your browser blocked clipboard access.');
+  });
+}
+
+function downloadActionC() {
+  // The endpoint also persists Action.c to disk, so this single call
+  // both saves a downloadable copy and triggers the browser save dialog.
+  window.location.href = '/lr_api/download_action';
+}
+
+async function resetAll() {
+  if (!confirm('Remove ALL requests from the sequence? This cannot be undone.')) return;
+  var resp = await apiPost('/lr_api/reset', {});
+  if (!resp.ok) {
+    alert('Reset failed: ' + (resp.error || 'unknown error'));
+    return;
+  }
+  STATE = { requests: [] };
+  clearForm();
+  renderSequence();
+  refreshActionPreview();
+}
+
+/* ── Initial load ────────────────────────────────────────────────────── */
+async function bootstrap() {
+  wireForm();
+  clearForm();           // start with a blank form
+  var resp = await apiGet('/lr_api/state');
+  if (resp.ok && resp.state) STATE = resp.state;
+  renderSequence();
+  refreshActionPreview();
+}
+bootstrap();
+</script>
+
+</body>
+</html>

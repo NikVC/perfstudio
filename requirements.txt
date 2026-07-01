@@ -1,0 +1,24 @@
+locust>=2.20.0
+# Optional: TLS/JA3 impersonation. Install if your target has bot management (Akamai/Cloudflare/etc.)
+# Enable per-run via: setx HAR2LOCUST_IMPERSONATE chrome120  (Windows)  /  export HAR2LOCUST_IMPERSONATE=chrome120 (Unix)
+# Uncomment to install eagerly:
+# curl_cffi>=0.7
+
+# ── LR Recorder (Phase B) ─────────────────────────────────────────────────
+# Drives a real browser to capture HTTP traffic into a HAR file that the
+# recorder converts into a VuGen script. AFTER installing playwright,
+# download the Chromium binary once:
+#     python -m playwright install chromium
+# The recorder probes for the binary and tells the user in the UI if
+# it's missing, so feel free to defer the install until you actually
+# open the /tools/lr-recorder page.
+playwright>=1.40
+
+# ── Build-only (NOT a runtime dep) ────────────────────────────────────────
+# Uncomment + install ONLY when producing a standalone PerfStudio.exe
+# via build_exe.py. PyInstaller is not imported at runtime — keeping
+# it commented avoids accidentally bloating the deps list on field
+# machines that just want to `pip install -r requirements.txt`.
+#
+# Build instructions live in BUILD_EXE.md.
+# pyinstaller>=6.0,<7.0

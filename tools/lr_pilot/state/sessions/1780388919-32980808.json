@@ -1,0 +1,25 @@
+{
+  "session_id": "1780388919-32980808",
+  "created_at": "2026-06-02T08:28:39Z",
+  "updated_at": "2026-06-02T08:30:39Z",
+  "goal": "record below steps\ngoto https://petstore.octoperf.com/actions/Catalog.action\nclick Sign In\ntype 898990\npress Tab\npress Delete\ntype Testingnew\nclick Login\ngoto https://petstore.octoperf.com/actions/Catalog.action?viewCategory=&categoryId=FISH\nclick FI-SW-01\nclick Add to Cart\nclick Proceed to Checkout\nclick Continue\nclick Confirm\nclick Return to Main Menu",
+  "model": "qwen2.5-coder:7b",
+  "provider": "ollama",
+  "messages": [
+    {
+      "role": "user",
+      "content": "record below steps\ngoto https://petstore.octoperf.com/actions/Catalog.action\nclick Sign In\ntype 898990\npress Tab\npress Delete\ntype Testingnew\nclick Login\ngoto https://petstore.octoperf.com/actions/Catalog.action?viewCategory=&categoryId=FISH\nclick FI-SW-01\nclick Add to Cart\nclick Proceed to Checkout\nclick Continue\nclick Confirm\nclick Return to Main Menu",
+      "ts": "2026-06-02T08:28:39Z"
+    },
+    {
+      "role": "assistant",
+      "content": "[provider error] unexpected error: timed out",
+      "ts": "2026-06-02T08:30:39Z"
+    }
+  ],
+  "tool_calls": [],
+  "final_answer": "Provider error: unexpected error: timed out",
+  "status": "error",
+  "turns_used": 0,
+  "elapsed_ms": 120016
+}
